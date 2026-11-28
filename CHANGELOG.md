@@ -7,6 +7,7 @@
   - **ALL** also takes away the text box and the menus' boxes, leaving only the battle's words and the menus' choices over the scene. The scene carries on to the bottom of the screen: a BATTLE BG set's ground stretched down, as under Kanto Gear's battle screen, and the GBA games' own backgrounds (platforms and all) mirrored, so the player's platform stays put. PAPER leaves ALL's battles alone, as there's no box for it to colour, and with HUD it no longer colours the white round Gold to Crystal's HP boxes.
   - Every letter and line keeps a thin edge so it reads over the scene. On FireRed to Emerald, ALL's battle text and menus are light letters with a dark outline (a red PP count stays red, lightened). It works with the game's own boxes and with every BATTLE UI and TEXT BOX set.
   - On Red, Blue and Yellow, ALL's move menu shows your Pokémon whole behind the move's type and PP, where the box with nothing in it used to cut the Pokémon off. The box's border pieces no longer stay behind over the scene, and the HP box's line no longer runs through the PP count.
+- **MAP TIME** (Red, Blue, Yellow): going in or out, the light changes with the map while the screen is dark, instead of a moment after you arrive, and eases over the last fraction of a second. The map is looked at when the game says you've come in, not every frame, so it costs nothing on slower handhelds.
 
 ## 1.3.3
 
