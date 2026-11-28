@@ -2971,6 +2971,12 @@ do
   eq(select(2, C.parts("all")), true, "clear hud: ALL clears the text boxes")
   eq(table.concat({ tostring(C.parts("on")), tostring(select(2, C.parts("on"))) }, ","), "true,false", "clear hud: an early ON is HUD")
   eq(C.parts("off"), false, "clear hud: OFF clears nothing")
+  local lc = C.lightColours({ fg = { 0.26, 0.26, 0.26, 1 }, shadow = { 0.8, 0.8, 0.8, 1 }, bg = { 1, 1, 1, 0 } })
+  eq(lc.fg, C.LIGHT, "clear hud: ALL's dark words go light")
+  eq(lc.shadow, C.DARK, "clear hud: ...their shadow dark")
+  eq(lc.bg[4], 0, "clear hud: ...the paper left alone")
+  local red = C.lightColours({ fg = { 0.9, 0.2, 0.2, 1 } }).fg
+  check(red[1] > red[2] + 0.3, "clear hud: a red word stays red, lightened")
   check(C.isPaper(1, 1, 27 / 31), "clear hud: FireRed's cream is paper")
   check(C.isPaper(27 / 31, 26 / 31, 22 / 31), "clear hud: ...and the letters' pale shadow")
   check(C.isPaper(0, 0, 0, 0), "clear hud: nothing is paper")

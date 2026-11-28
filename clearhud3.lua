@@ -24,8 +24,7 @@ function clear.parts(v)
 end
 
 -- The edge round words left on their own: a see-through pixel next to a
--- letter takes a dark edge round light letters (the battle's white
--- words), a white one round dark -Elvie
+-- letter goes dark, round the light letters (clear.lightColours) -Elvie
 clear.EDGE_SHADER = [[
   extern vec2 size;
   vec4 effect(vec4 colour, Image tex, vec2 uv, vec2 at) {
@@ -34,10 +33,7 @@ clear.EDGE_SHADER = [[
     for (int dy = -1; dy <= 1; dy++) {
       for (int dx = -1; dx <= 1; dx++) {
         vec4 n = Texel(tex, uv + vec2(float(dx), float(dy)) / size);
-        if (n.a > 0.5) {
-          float lum = dot(n.rgb / n.a, vec3(0.3, 0.59, 0.11));
-          return (lum > 0.55 ? vec4(0.13, 0.13, 0.16, 1.0) : vec4(1.0)) * colour.a;
-        }
+        if (n.a > 0.5) return vec4(0.13, 0.13, 0.16, 1.0) * colour.a;
       }
     }
     return vec4(0.0);
@@ -67,6 +63,27 @@ clear.SHADER = [[
     return vec4(0.0);
   }
 ]]
+
+-- ALL's words over the scene: light letters, their shadow the edge's dark,
+-- so the edge reads as one outline. A coloured word (the PP running low,
+-- a gender sign) keeps its colour, lightened; the rest go white -Elvie
+clear.LIGHT = { 0.97, 0.97, 0.97, 1 }
+clear.DARK = { 0.13, 0.13, 0.16, 1 }
+function clear.lightColours(colors)
+  local out = {}
+  for k, v in pairs(colors) do out[k] = v end
+  local fg = colors.fg
+  if type(fg) == "table" then
+    local r, g, b = fg[1] or 0, fg[2] or 0, fg[3] or 0
+    if math.max(r, g, b) - math.min(r, g, b) > 0.25 then
+      out.fg = { r + (1 - r) * 0.4, g + (1 - g) * 0.4, b + (1 - b) * 0.4, fg[4] or 1 }
+    else
+      out.fg = clear.LIGHT
+    end
+  end
+  if colors.shadow ~= nil then out.shadow = clear.DARK end
+  return out
+end
 
 -- Whether a colour is paper, as the shader has it (for tests) -Elvie
 function clear.isPaper(r, g, b, a)
@@ -205,9 +222,16 @@ function clear.init(mod, rows, menu)
     end
     local words
     local function edged(own)
-      return function(a, x, y, ...)
+      return function(a, x, y, opts, ...)
         if not (textOn() and (tonumber(y) or 0) >= 112 and now() - panelAt < 0.25) then
-          return own(a, x, y, ...)
+          return own(a, x, y, opts, ...)
+        end
+        -- light words with the dark edge, whatever the box had them -Elvie
+        if type(opts) == "table" and type(opts.colors) == "table" then
+          local o = {}
+          for k, v in pairs(opts) do o[k] = v end
+          o.colors = clear.lightColours(opts.colors)
+          opts = o
         end
         local G = love.graphics
         if not words then
@@ -220,7 +244,7 @@ function clear.init(mod, rows, menu)
         G.setScissor()
         G.clear(0, 0, 0, 0)
         G.translate(MX, MY)
-        local results = { pcall(own, a, x, y, ...) }
+        local results = { pcall(own, a, x, y, opts, ...) }
         G.pop()
         if not results[1] then error(results[2], 0) end
         G.push("all")
