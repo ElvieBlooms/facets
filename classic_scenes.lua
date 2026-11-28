@@ -727,6 +727,7 @@ local function startGen1(mod, sceneFor)
     mod.log:warn("BATTLE BG on the normal screen: %s", tostring(shader))
     return
   end
+  local aside -- the zone pass's words drawn aside -Elvie
   local function onScreen(self)
     return type(self) == "table" and not (type(self.wideLayout) == "function" and self:wideLayout())
       and not grey() and not (type(self.extendedWorldHUD) == "function" and self:extendedWorldHUD())
@@ -742,12 +743,34 @@ local function startGen1(mod, sceneFor)
       if not (okF and type(Font) == "table" and mod.options:get("classicClearHud") == "all" and onScreen(self)) then
         return ownText(self, ...)
       end
-      local box = Font.drawBox
+      -- (and the move menu's mended corners: a white cell, then a border
+      -- piece over it, where its two boxes meet) -Elvie
+      local box, code, rect = Font.drawBox, Font.drawCode, love.graphics.rectangle
+      local border = {}
+      for _, v in pairs(type(Font.BORDER) == "table" and Font.BORDER or {}) do border[v] = true end
       Font.drawBox = function() love.graphics.setColor(0, 0, 0, 1) end
+      Font.drawCode = function(c, ...)
+        if border[c] then return end
+        return code(c, ...)
+      end
+      love.graphics.rectangle = function(mode, ...)
+        if mode == "fill" then return end
+        return rect(mode, ...)
+      end
       local results = { pcall(ownText, self, ...) }
-      Font.drawBox = box
+      Font.drawBox, Font.drawCode, love.graphics.rectangle = box, code, rect
       if not results[1] then error(results[2], 0) end
       return unpack(results, 2)
+    end
+  end
+  -- (the player's Pokémon whole, in front of the move menu's TYPE/PP
+  -- words, where the game's box would have hidden it) -Elvie
+  if type(BattleState.drawPicsLayer) == "function" then
+    local ownPics = BattleState.drawPicsLayer
+    BattleState.drawPicsLayer = function(self, slide, sx, sy, onlySide, skipMenuClip, ...)
+      local all = mod.options:get("classicClearHud") == "all" and onScreen(self)
+      if not all then return ownPics(self, slide, sx, sy, onlySide, skipMenuClip, ...) end
+      return ownPics(self, slide, sx, sy, onlySide, true, ...)
     end
   end
   if type(BattleState.drawHUDs) == "function" then
@@ -755,11 +778,27 @@ local function startGen1(mod, sceneFor)
     BattleState.drawHUDs = function(self, ...)
       if self.bgCanvas and love.graphics.getCanvas() == self.bgCanvas and onScreen(self) then
         love.graphics.clear(0, 0, 0, 0)
+        -- CLEAR HUD: ALL's move menu: the HP box's bottom line kept off
+        -- the PP count it runs into, where the game's TYPE/PP box would
+        -- cover its end (its first two cells, under the box) -Elvie
+        if self.phase == "moveSelect" and mod.options:get("classicClearHud") == "all"
+            and type(self.bottomUIVisible) == "function" and self:bottomUIVisible() then
+          local G = love.graphics
+          local results
+          for _, r in ipairs({ { 88, 0, 72, 144 }, { 0, 0, 88, 88 } }) do
+            G.push("all")
+            G.intersectScissor(r[1], r[2], r[3], r[4])
+            results = { pcall(ownHUDs, self, ...) }
+            G.pop()
+            if not results[1] then error(results[2], 0) end
+          end
+          return unpack(results, 2)
+        end
       end
       return ownHUDs(self, ...)
     end
   end
-  local aside
+  -- (aside: declared above) -Elvie
   local ownZone = BattleState.drawZonePass
   BattleState.drawZonePass = function(self, src, sx, sy, ...)
     local s = type(src) == "userdata" and onScreen(self)

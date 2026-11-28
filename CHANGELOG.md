@@ -6,6 +6,7 @@
   - **HUD** clears the HP boxes. On FireRed to Emerald the boxes go, leaving the name, level, bars and HP numbers over the battle. On Gold, Silver and Crystal (over a BATTLE BG) their white goes. Red, Blue and Yellow's are clear already.
   - **ALL** also takes away the text box and the menus' boxes, leaving only the battle's words and the menus' choices over the scene. The scene carries on to the bottom of the screen: a BATTLE BG set's ground stretched down, as under Kanto Gear's battle screen, and the GBA games' own backgrounds (platforms and all) mirrored, so the player's platform stays put. PAPER leaves ALL's battles alone, as there's no box for it to colour, and with HUD it no longer colours the white round Gold to Crystal's HP boxes.
   - Every letter and line keeps a thin edge so it reads over the scene. On FireRed to Emerald, ALL's battle text and menus are light letters with a dark outline (a red PP count stays red, lightened). It works with the game's own boxes and with every BATTLE UI and TEXT BOX set.
+  - On Red, Blue and Yellow, ALL's move menu shows your Pokémon whole: the game's TYPE/PP box used to cover it, and its border pieces were left over the scene. The move's type and PP now sit behind your Pokémon where the two meet, and the HP box's line no longer runs through the PP count.
 
 ## 1.3.3
 
