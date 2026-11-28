@@ -763,14 +763,34 @@ local function startGen1(mod, sceneFor)
       return unpack(results, 2)
     end
   end
-  -- (the player's Pokémon whole, in front of the move menu's TYPE/PP
-  -- words, where the game's box would have hidden it) -Elvie
+  -- The move menu's TYPE/PP box covers the player's Pokémon's lower rows
+  -- (the game wipes them). With no box, the Pokémon is drawn whole and the
+  -- box's words put back over it, as the box would sit in front -Elvie
+  local lastZone -- the zone pass's sheet and shake, for the words -Elvie
   if type(BattleState.drawPicsLayer) == "function" then
     local ownPics = BattleState.drawPicsLayer
     BattleState.drawPicsLayer = function(self, slide, sx, sy, onlySide, skipMenuClip, ...)
       local all = mod.options:get("classicClearHud") == "all" and onScreen(self)
       if not all then return ownPics(self, slide, sx, sy, onlySide, skipMenuClip, ...) end
-      return ownPics(self, slide, sx, sy, onlySide, true, ...)
+      local results = { ownPics(self, slide, sx, sy, onlySide, true, ...) }
+      local top = self.phase == "mimicSelect" and 56 or self.phase == "moveSelect" and 64 or nil
+      local G = love.graphics
+      if top and lastZone and aside and not skipMenuClip and G.getCanvas() ~= self.bgCanvas
+          and type(self.bottomUIVisible) == "function" and self:bottomUIVisible() then
+        local src, zx, zy = lastZone[1], lastZone[2], lastZone[3]
+        local sw, sh = src:getDimensions()
+        G.push("all")
+        G.intersectScissor(0, top, 88, 96 - top)
+        G.setColor(1, 1, 1, 1)
+        shader:send("paper", src)
+        shader:send("offset", { zx, zy })
+        shader:send("size", { sw, sh })
+        G.setShader(shader)
+        G.setBlendMode("alpha", "premultiplied")
+        G.draw(aside, 0, 0)
+        G.pop()
+      end
+      return unpack(results)
     end
   end
   if type(BattleState.drawHUDs) == "function" then
@@ -816,6 +836,7 @@ local function startGen1(mod, sceneFor)
     local ok, err = pcall(ownZone, self, src, sx, sy, ...)
     G.pop()
     if not ok then error(err, 0) end
+    lastZone = { src, sx or 0, sy or 0 }
     G.push("all")
     scenes.setLight(scenes.litNow)
     if scenes.fillDraw(s.image, sx or 0, sy or 0, scenes.W) then
