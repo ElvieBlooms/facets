@@ -821,6 +821,9 @@ function filter.init(mod, rows, menu)
     else
       send("mapTintOn", 0)
     end
+    -- CLEAR HUD: ALL in a battle, no boxes at all: the words keep their
+    -- own colours (and edges) over the scene, PAPER or not -Elvie
+    if layer.clear == "all" then tint = nil end
     if tint and layer.canvas then
       send("paperOn", 1)
       send("paper", { tint[1] / 255, tint[2] / 255, tint[3] / 255 })
@@ -846,7 +849,8 @@ function filter.init(mod, rows, menu)
     -- games' own menus outside one take it as any light paper) -Elvie
     local boxedNow = filter.isDark(paper) and (layer.band > 0 or layer.gen == 3)
       or filter.STRONG[paper] and layer.band > 0
-    if tint and boxedNow and pics.boxes and pics.boxesDrawn and pics.origin then
+    -- (CLEAR HUD: HUD, the HP boxes have no box to colour) -Elvie
+    if tint and boxedNow and pics.boxes and pics.boxesDrawn and pics.origin and layer.clear ~= "hud" then
       send("boxesOn", 1)
       send("boxes", pics.boxes)
     else
@@ -1217,11 +1221,19 @@ function filter.init(mod, rows, menu)
         layer.gen = ctx.generation
         -- DARK in a battle: only from its text box down -Elvie
         layer.band = 0
+        layer.clear = nil
         local gen = ctx.generation
         -- (and a strong light paper the same, GAME WOOD's DARK GOLD) -Elvie
         if canvas and filter.boxed(select(5, filter.settings(get))) and filter.BATTLE_BOX[gen] then
           local game = gen == 1 and package.loaded["src.core.Game"] or renderer
-          if battleShowing(gen, game) then
+          -- CLEAR HUD: ALL has no text box to colour: the words keep
+          -- their own colours over the scene -Elvie
+          local clearV = gen == 3 and get("clearHud") or (get("classicBattleBg") ~= "game" and get("classicClearHud"))
+          if clearV == "on" then clearV = "hud" end
+          layer.clear = battleShowing(gen, game) and (clearV == "all" or clearV == "hud") and clearV or nil
+          if layer.clear == "all" then
+            layer.band = 1
+          elseif battleShowing(gen, game) then
             layer.band = filter.BATTLE_BOX[gen]
             -- Gold to Crystal's whole picture: the band is of the game
             -- screen -Elvie

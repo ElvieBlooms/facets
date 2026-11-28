@@ -575,6 +575,31 @@ function scenes.pick(where)
   return "neutral"
 end
 
+-- CLEAR HUD: ALL, no text box on the normal screen: the scene's field as
+-- it is down to its last 40 rows, those stretched on down to the screen's
+-- foot, as the GBA games' scenes do under Kanto Gear's battle screen
+-- (gbui.lua), rather than mirrored. Not the GBA games' own backgrounds,
+-- whose platforms are in the picture. s: a scene (its image, x, y) -Elvie
+scenes.STRETCH_ROWS = 40
+local stretchQuads = setmetatable({}, { __mode = "k" })
+function scenes.drawStretched(s, ox, oy, wide)
+  local iw, ih = s.image:getDimensions()
+  local top = scenes.H - scenes.STRETCH_ROWS
+  local key = wide and "wide" or "screen"
+  stretchQuads[s] = stretchQuads[s] or {}
+  local q = stretchQuads[s][key]
+  if not q then
+    -- (the wide battle: its 304 across from wx) -Elvie
+    local x, y, w = s.x, s.y, scenes.W
+    if wide then x, y, w = s.wx, s.wy, scenes.WIDE_W end
+    q = { love.graphics.newQuad(x, y, w, top, iw, ih),
+      love.graphics.newQuad(x, y + top, w, scenes.STRETCH_ROWS, iw, ih) }
+    stretchQuads[s][key] = q
+  end
+  love.graphics.draw(s.image, q[1], ox, oy)
+  love.graphics.draw(s.image, q[2], ox, oy + top, 0, 1, (scenes.SCREEN_H - top) / scenes.STRETCH_ROWS)
+end
+
 -- The part of a 240x112 scene the Game Boy screen shows: x, y, w, h -Elvie
 function scenes.crop(w, h, maxW)
   local cw, ch = math.min(maxW or scenes.W, w), math.min(scenes.H, h)
@@ -754,7 +779,13 @@ local function startGen1(mod, sceneFor)
     if not ok then error(err, 0) end
     G.push("all")
     scenes.setLight(scenes.litNow)
-    if not scenes.fillDraw(s.image, sx or 0, sy or 0, scenes.W) then G.draw(s.image, s.quad, sx or 0, sy or 0) end
+    if scenes.fillDraw(s.image, sx or 0, sy or 0, scenes.W) then
+      -- drawn -Elvie
+    elseif mod.options:get("classicClearHud") == "all" and not s.platforms then
+      scenes.drawStretched(s, sx or 0, sy or 0)
+    else
+      G.draw(s.image, s.quad, sx or 0, sy or 0)
+    end
     G.setColor(1, 1, 1, 1)
     scenes.keepScene()
     note(s.image, s.x, s.y, sx or 0, sy or 0, scenes.litNow)
@@ -979,6 +1010,9 @@ function scenes.init(mod, rows)
       images[id] = { image = image, quad = love.graphics.newQuad(x, y, cw, ch + down, w, h),
         wide = love.graphics.newQuad(wx, wy, ww, wh + down, w, h), wideX = math.floor((scenes.W - ww) / 2),
         x = x, y = y, wx = wx, wy = wy, coreBottom = h - pad,
+        -- (a GBA background, its platforms in the picture: mirrored, not
+        -- stretched, under CLEAR HUD: ALL) -Elvie
+        platforms = set and set.gba and true or nil,
         -- (a set's own picture, kept for its sky at each hour) -Elvie
         data = not gbaData and data or nil, dir = DIR .. "/" .. setKey, file = file }
       return images[id]
@@ -1130,7 +1164,11 @@ function scenes.init(mod, rows)
         if shown and column then shown.screen = { column.x, column.y, column.w, column.h } end
       elseif wide then
         -- FILL: the field's part of the one big scene -Elvie
-        if not scenes.fillDraw(s.image, s.wideX, 0, scenes.WIDE_W) then
+        if scenes.fillDraw(s.image, s.wideX, 0, scenes.WIDE_W) then
+          -- drawn -Elvie
+        elseif mod.options:get("classicClearHud") == "all" and not s.platforms then
+          scenes.drawStretched(s, s.wideX, 0, true)
+        else
           love.graphics.draw(s.image, s.wide, s.wideX, 0)
         end
         note(s.image, s.wx, s.wy, s.wideX, 0, lit)
@@ -1145,7 +1183,13 @@ function scenes.init(mod, rows)
         end
       else
         -- FILL: the screen's part of the one big scene -Elvie
-        if not scenes.fillDraw(s.image, 0, 0, scenes.W) then love.graphics.draw(s.image, s.quad, 0, 0) end
+        if scenes.fillDraw(s.image, 0, 0, scenes.W) then
+          -- drawn -Elvie
+        elseif mod.options:get("classicClearHud") == "all" and not s.platforms then
+          scenes.drawStretched(s, 0, 0)
+        else
+          love.graphics.draw(s.image, s.quad, 0, 0)
+        end
         note(s.image, s.x, s.y, 0, 0, lit)
         -- where the game screen itself landed in the window: with BATTLE
         -- SIZE on FILL it's drawn bigger than the letterbox the borders are
