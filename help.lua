@@ -226,6 +226,22 @@ help.TEXT = {
       all = "No boxes at all: just the words.",
     },
   },
+  classicFont = {
+    about = "The letters, for all text: talk, menus and battles. Anything a font hasn't got (the arrows, the PK MN pair) stays the game's own. A translation's own font is kept.",
+    choices = {
+      game = "The game's own letters.",
+      bold = "The game's own letters, a pixel bolder, the gap before the next letter kept.",
+      gba = "FireRed's letters, from your imported FireRed, LeafGreen or Emerald, brought to the Game Boy's line height.",
+    },
+  },
+  font = {
+    about = "The letters, for all text: talk, menus and battles. Each letter keeps FireRed's width, so every line still fits its box. A translation's own font is kept.",
+    choices = {
+      game = "The game's own letters.",
+      bold = "The game's own letters, bolder, the gap before the next letter kept.",
+      gbc = "Crystal's letters, from your imported Crystal, Gold, Silver or a Game Boy game.",
+    },
+  },
   classicIcons = {
     about = "The little Pokémon in your party list.",
     choices = {

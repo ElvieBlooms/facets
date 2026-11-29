@@ -13,11 +13,11 @@
 -- achievements.lua adds a FACETS tab to Recomp Achievements when it's there.
 -- An NPC-only build drops "mons" from this list (and mons.lua,
 -- mon_names.lua and assets/mons/). -Elvie
-local PARTS = { "npcs", "items3", "foes", "mons", "gba_loop", "filter", "gbui", "clearhud3", "prebuild", "achievements" }
+local PARTS = { "npcs", "items3", "foes", "mons", "gba_loop", "filter", "gbui", "clearhud3", "fonts", "prebuild", "achievements" }
 
 -- The Game Boy games get their own parts, set from the Mods manager: the
 -- Gen 3 ones above reach into Gen 3's engine and screens. -Elvie
-local CLASSIC_PARTS = { "classic_npcs", "classic_items", "classic_balls", "classic_foes", "classic_mons", "classic_scenes", "classic_hud", "classic_windows", "classic_colors", "filter", "classic_surround" }
+local CLASSIC_PARTS = { "classic_npcs", "classic_items", "classic_balls", "classic_foes", "classic_mons", "classic_scenes", "classic_hud", "classic_windows", "fonts", "classic_colors", "filter", "classic_surround" }
 
 -- Each part on its own, so one that can't load leaves the rest working
 -- (modkit's headless check, for one, can't reach a mod's other files) -Elvie

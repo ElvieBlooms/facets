@@ -1227,7 +1227,7 @@ do
   f()(mod)
   local keys = {}
   for _, r in ipairs(mod.rows) do keys[#keys + 1] = r.key end
-  eq(table.concat(keys, ","), "sectionFrlg,setFrlg,sectionRse,setRse,setItems,sizeItems,sectionTrainers,setTrainers,sizeTrainers,sectionMons,setMons,sizeMons,animMons,animMode,backMons,mirrorMons,sectionScreen,gbcFrame,gbcTextBox,gbcHud,gbcBattleBg,bgColour,sceneTime,battleTextBox,sceneBorders,clearHud,sectionSpeed,prebuild,surround", "main: NPC rows, ITEMS, TRAINERS, POKEMON rows, then SPEED, then SURROUND")
+  eq(table.concat(keys, ","), "sectionFrlg,setFrlg,sectionRse,setRse,setItems,sizeItems,sectionTrainers,setTrainers,sizeTrainers,sectionMons,setMons,sizeMons,animMons,animMode,backMons,mirrorMons,sectionScreen,gbcFrame,gbcTextBox,gbcHud,gbcBattleBg,bgColour,sceneTime,battleTextBox,sceneBorders,clearHud,font,sectionSpeed,prebuild,surround", "main: NPC rows, ITEMS, TRAINERS, POKEMON rows, then SPEED, then SURROUND")
   local trainerSets = {}
   for _, c in ipairs(mod.rows[8].choices) do trainerSets[#trainerSets + 1] = c[1] end
   eq(table.concat(trainerSets, ","), "DS,GAME BOY,GBC-ISH,OFF", "shipped: trainer sets DS, GAME BOY and GBC-ISH, then OFF")
@@ -3484,6 +3484,38 @@ do
     end
   end
   eq(table.concat(bare, " "), "", "canvases: every one has its dpiscale")
+end
+
+-- FONT: fitting another font's letters to the game's rows and widths -Elvie
+do
+  local F = require("mods.facets.fonts")
+  local function fake(rows)
+    return { getPixel = function(_, x, y)
+      local r = rows[y + 1]
+      return 1, 1, 1, (r and r:sub(x + 1, x + 1) == "#") and 1 or 0
+    end }
+  end
+  -- FireRed's 0: nine rows from row 2; brought to seven from row 4 -Elvie
+  local zero = fake({ "......", "......", ".###..", "#...#.", "#...#.", "#...#.", "#...#.", "#...#.",
+    "#...#.", "#...#.", ".###..", "......", "......", "......" })
+  local zrows = { "......", "......", ".###..", "#...#.", "#...#.", "#...#.", "#...#.", "#...#.",
+    "#...#.", "#...#.", ".###..", "......", "......", "......" }
+  local rows = F.fitRows(zero, 0, 0, 6, 14, 4)
+  local first
+  for i = 1, 14 do
+    if rows[i] and zrows[rows[i] + 1]:find("#") then first = first or i - 1 end
+  end
+  eq(first, 4, "font: a tall number starts on the capitals' row")
+  eq(rows[11], 10, "font: ...and still stands on the line")
+  eq(F.fitRows(fake({ "#....", "#....", "#...." }), 0, 0, 5, 3, 4), nil, "font: an accent above the capitals is left alone")
+  -- the Game Boy's Y, seven wide, to FireRed's five: the stem kept -Elvie
+  local y = fake({ "#.....#.", ".#...#..", "..#.#...", "...#....", "...#....", "...#....", "...#....", "........" })
+  local cols = F.fitCols(y, 0, 0, 8, 8, 5)
+  eq(#cols, 5, "font: a wide letter brought to FireRed's width")
+  local stem = false
+  for _, g in ipairs(cols) do if #g == 1 and g[1] == 3 then stem = true end end
+  check(stem, "font: ...its stem kept whole")
+  eq(F.u8(0xE9), "\195\169", "font: é as UTF-8")
 end
 
 print(("%d passed, %d failed"):format(passed, failed))
