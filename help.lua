@@ -232,6 +232,9 @@ help.TEXT = {
       game = "The game's own letters.",
       bold = "The game's own letters, a pixel bolder, the gap before the next letter kept.",
       gba = "FireRed's letters, from your imported FireRed, LeafGreen or Emerald, brought to the Game Boy's line height.",
+      pressstart = "Press Start 2P, by Cody \"CodeMan38\" Boisclair: a square arcade face, every letter eight pixels wide.",
+      m5x7 = "m5x7, by Daniel Linssen: small and round.",
+      monogram = "monogram, by Vinícius Menézio: neat and even.",
     },
   },
   font = {
@@ -240,6 +243,9 @@ help.TEXT = {
       game = "The game's own letters.",
       bold = "The game's own letters, bolder, the gap before the next letter kept.",
       gbc = "Crystal's letters, from your imported Crystal, Gold, Silver or a Game Boy game.",
+      pressstart = "Press Start 2P, by Cody \"CodeMan38\" Boisclair: a square arcade face, every letter eight pixels wide.",
+      m5x7 = "m5x7, by Daniel Linssen: small and round.",
+      monogram = "monogram, by Vinícius Menézio: neat and even.",
     },
   },
   classicIcons = {

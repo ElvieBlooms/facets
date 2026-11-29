@@ -27,10 +27,11 @@ credits.DIRS = {
   { "classicBattleUi", "assets/battleui", "BATTLE UI" },
   { "classicWindows", "assets/windows", "WINDOWS" },
   { "classicTextBox", "assets/windows", "TEXT BOX" },
+  { "classicFont", "assets/fonts", "FONT" },
 }
 
 -- Choices read from the player's own games, not shipped -Elvie
-local OWN = { firered = true, emerald = true, crystal = true, fr = true, gbc = true,
+local OWN = { firered = true, emerald = true, crystal = true, fr = true, gbc = true, gba = true,
   gba_frlg = true, gba_emerald = true, gba_rs = true }
 
 -- Called once the last line is on screen (Roll the Credits) -Elvie

@@ -1013,7 +1013,7 @@ function gbui.init(mod, rows, menu)
         return {
           { key = "gbcFrame", label = "WINDOWS", who = "gbcFrame", choices = gbui.WINDOWS, value = frame },
           { key = "gbcTextBox", label = "TEXT BOX", who = "gbcTextBox", choices = gbui.TEXTBOX, value = text },
-          { key = "font", label = "FONT", who = "font", choices = require("mods.facets.fonts").GEN3_CHOICES,
+          { key = "font", label = "FONT", who = "font", choices = require("mods.facets.fonts").GEN3_ALL or require("mods.facets.fonts").GEN3_CHOICES,
             value = tostring(get("font") or "game") },
           { key = "gbcHud", label = "BATTLE UI", who = "gbcHud", choices = gbui.HUD, value = hud },
           { key = "clearHud", label = "CLEAR HUD", who = "clearHud", choices = require("mods.facets.clearhud3").CHOICES,

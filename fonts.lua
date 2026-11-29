@@ -330,15 +330,16 @@ function fonts.gbSheet()
   return { data = ink, byChar = byChar }
 end
 
--- A font for FireRed to Emerald from cells of `sheet` (8 rows each, the
--- capitals' tops on row 0): each letter FireRed's width, its ink brought in
--- to leave a column clear -Elvie
+-- A font for FireRed to Emerald from cells of `sheet` (cellW x cellH,
+-- 8 x 8 for the Game Boy's; the capitals' tops on row capTop): each letter
+-- FireRed's width, its ink brought in to leave a column clear -Elvie
 function fonts.gen3From(sheet, widths)
   local list = {}
+  local cw, chh, capTop = sheet.cellW or 8, sheet.cellH or 8, sheet.capTop or 0
   for ch, at in pairs(sheet.byChar) do
     local adv = fonts.gbaWidth(ch, widths)
     if adv and adv > 1 and ch ~= " " then
-      local cols = fonts.fitCols(sheet.data, at.x, at.y, 8, 8, adv - 1)
+      local cols = fonts.fitCols(sheet.data, at.x, at.y, cw, chh, adv - 1)
       -- a narrow letter (i, l, !) in the middle of its width -Elvie
       if cols and #cols < adv - 1 then
         local pad = math.floor((adv - 1 - #cols) / 2)
@@ -350,13 +351,13 @@ function fonts.gen3From(sheet, widths)
   local space = widths[0] or 6
   list[#list + 1] = { ch = " ", data = sheet.data, x = 0, y = 0, w = space, blank = true }
   table.sort(list, function(a, b) return a.ch < b.ch end)
-  local font = fonts.imageFont(list, 8, 0)
+  local font = fonts.imageFont(list, chh, 0)
   if not font then return nil end
   local have = {}
   for _, g in ipairs(list) do have[g.ch] = true end
   -- the capitals' tops on FireRed's row 4, their foot on its line (row
   -- 10) -Elvie
-  return { font = font, yOffset = 4, tiles = fonts.missing(have) }
+  return { font = font, yOffset = 4 - capTop, tiles = fonts.missing(have) }
 end
 
 -- A code point as UTF-8 (LuaJIT has no utf8 library) -Elvie
@@ -366,6 +367,144 @@ local function u8(cp)
   return string.char(0xE0 + math.floor(cp / 4096), 0x80 + math.floor(cp / 64) % 64, 0x80 + cp % 64)
 end
 fonts.u8 = u8
+
+-- ---- Fonts that come with Facets ----------------------------------------
+-- Free pixel fonts, each in assets/fonts/<key>/ with its licence and a
+-- meta.json: label, file, size (the size it's drawn crisp at), credit.
+-- Each is drawn letter by letter into cells, so the same fitting serves
+-- both kinds of game -Elvie
+fonts.FAN = { "pressstart", "m5x7", "monogram" }
+fonts.FAN_DIR = "assets/fonts"
+
+-- The characters a font made here might have: printable ASCII, Latin-1's
+-- letters, and the Pokémon games' ♂ ♀ × -Elvie
+function fonts.charset()
+  local out = {}
+  for cp = 0x20, 0x7E do out[#out + 1] = u8(cp) end
+  for cp = 0xC0, 0xFF do out[#out + 1] = u8(cp) end
+  for _, cp in ipairs({ 0x2642, 0x2640, 0xD7, 0x2026, 0x201C, 0x201D, 0x2018, 0x2019 }) do out[#out + 1] = u8(cp) end
+  return out
+end
+
+-- A TrueType font drawn into a sheet of 32x32 cells, white on clear: each
+-- character it has at (x + 4, y + 4) of its cell, with its advance; the
+-- capitals' tops on row capTop of a cell -Elvie
+function fonts.ttfSheet(bytes, name, size)
+  local G = love.graphics
+  local okD, fd = pcall(love.filesystem.newFileData, bytes, name)
+  if not okD then return nil end
+  local okF, font = pcall(G.newFont, fd, size, "mono")
+  if not okF then return nil end
+  font:setFilter("nearest", "nearest")
+  local chars = {}
+  for _, ch in ipairs(fonts.charset()) do
+    if ch == " " or (font.hasGlyphs and font:hasGlyphs(ch)) then chars[#chars + 1] = ch end
+  end
+  local CELL, PER = 32, 16
+  local rows = math.ceil(#chars / PER)
+  local canvas = G.newCanvas(CELL * PER, CELL * rows, { dpiscale = 1 })
+  local byChar, adv = {}, {}
+  G.push("all")
+  G.setCanvas(canvas)
+  G.origin()
+  G.setScissor()
+  G.setShader()
+  G.clear(0, 0, 0, 0)
+  G.setBlendMode("alpha")
+  G.setColor(1, 1, 1, 1)
+  G.setFont(font)
+  for i, ch in ipairs(chars) do
+    local cx, cy = ((i - 1) % PER) * CELL, math.floor((i - 1) / PER) * CELL
+    G.print(ch, cx + 4, cy + 4)
+    byChar[ch] = { x = cx + 4, y = cy + 4, cx = cx, cy = cy }
+    adv[ch] = font:getWidth(ch)
+  end
+  G.pop()
+  local data = canvas:newImageData()
+  -- (the capitals' tops: the first row of H with ink) -Elvie
+  local capTop = 0
+  local h = byChar["H"]
+  if h then
+    for row = 0, CELL - 5 do
+      local found = false
+      for col = 0, CELL - 5 do
+        local _, _, _, a = data:getPixel(h.x + col, h.y + row)
+        if a > 0.5 then found = true; break end
+      end
+      if found then capTop = row; break end
+    end
+  end
+  return { data = data, byChar = byChar, adv = adv, capTop = capTop, height = font:getHeight(), font = font }
+end
+
+-- A font that comes with Facets, read from its folder: { sheet, meta } -Elvie
+function fonts.fan(mod, key)
+  local dir = fonts.FAN_DIR .. "/" .. key
+  local okM, meta = pcall(function()
+    return require("mods.facets.npcs").decodeJson(mod:read(dir .. "/meta.json"))
+  end)
+  if not (okM and type(meta) == "table" and meta.file) then return nil end
+  local okB, bytes = pcall(mod.read, mod, dir .. "/" .. meta.file)
+  if not (okB and type(bytes) == "string") then return nil end
+  local sheet = fonts.ttfSheet(bytes, meta.file, tonumber(meta.size) or 8)
+  if not sheet then return nil end
+  return { sheet = sheet, meta = meta }
+end
+
+-- The fonts that come with Facets as menu choices, by their labels -Elvie
+function fonts.fanChoices(mod, base)
+  local out = {}
+  for _, c in ipairs(base) do out[#out + 1] = c end
+  for _, key in ipairs(fonts.FAN) do
+    local ok, meta = pcall(function()
+      return require("mods.facets.npcs").decodeJson(mod:read(fonts.FAN_DIR .. "/" .. key .. "/meta.json"))
+    end)
+    if ok and type(meta) == "table" then out[#out + 1] = { tostring(meta.label or key:upper()), key } end
+  end
+  return out
+end
+
+-- Their credits, for the CREDITS page -Elvie
+function fonts.fanCredits(mod)
+  local out = {}
+  for _, key in ipairs(fonts.FAN) do
+    local ok, meta = pcall(function()
+      return require("mods.facets.npcs").decodeJson(mod:read(fonts.FAN_DIR .. "/" .. key .. "/meta.json"))
+    end)
+    if ok and type(meta) == "table" then
+      for _, line in ipairs(type(meta.credit) == "table" and meta.credit or { meta.credit }) do
+        if type(line) == "string" then out[#out + 1] = line end
+      end
+    end
+  end
+  return out
+end
+
+local function isFan(v)
+  for _, key in ipairs(fonts.FAN) do if key == v then return true end end
+  return false
+end
+
+-- A font that comes with Facets, for the Game Boy games: each letter its
+-- own width, the capitals' tops on the Game Boy's row 0 -Elvie
+function fonts.classicFan(f, def)
+  local sheet = f.sheet
+  local list, tiles, want = {}, {}, {}
+  for _, ch in ipairs(singles(def)) do want[ch] = true end
+  for ch, at in pairs(sheet.byChar) do
+    if want[ch] and ch ~= " " then
+      list[#list + 1] = { ch = ch, data = sheet.data, x = at.x, y = at.y, w = math.max(1, sheet.adv[ch] or 8) }
+    end
+  end
+  list[#list + 1] = { ch = " ", data = sheet.data, x = 0, y = 0, w = sheet.adv[" "] or 4, blank = true }
+  for ch in pairs(want) do
+    if not sheet.byChar[ch] then tiles[#tiles + 1] = ch end
+  end
+  table.sort(list, function(a, b) return a.ch < b.ch end)
+  local font = fonts.imageFont(list, math.min(28, sheet.height + 2), 0)
+  if not font then return nil end
+  return { font = font, yOffset = -sheet.capTop, tiles = tiles }
+end
 
 -- The characters FrlgFont would take from a mod's font (FontMods
 -- ttfEligible): any of them a font made here hasn't got stays the
@@ -410,11 +549,11 @@ end
 
 fonts.GEN3_CHOICES = { { "GAME", "game" }, { "BOLD", "bold" }, { "GBC", "gbc" } }
 
-function fonts.init(mod, rows)
+function fonts.init(mod, rows, menu)
   local gen = generation()
-  if gen == 3 then return fonts.init3(mod, rows) end
+  if gen == 3 then return fonts.init3(mod, rows, menu) end
   if gen ~= 1 and gen ~= 2 then return nil end
-  rows[#rows + 1] = { key = "classicFont", type = "choice", label = "FONT", choices = fonts.CLASSIC_CHOICES, default = fonts.GAME }
+  rows[#rows + 1] = { key = "classicFont", type = "choice", label = "FONT", choices = fonts.fanChoices(mod, fonts.CLASSIC_CHOICES), default = fonts.GAME }
   return function()
     local okF, Font = pcall(require, "src.render.Font")
     if not (okF and type(Font) == "table" and type(Font.load) == "function") then
@@ -431,6 +570,10 @@ function fonts.init(mod, rows)
         made[v] = false
         local ok, f = pcall(function()
           if v == "gba" then return fonts.gbaFor(def) end
+          if isFan(v) then
+            local f = fonts.fan(mod, v)
+            return f and fonts.classicFan(f, def)
+          end
           -- BOLD: the game's own letters, bolder (its main sheet) -Elvie
           if v == "bold" and type(def.image) == "string" then
             local Assets = require("src.render.Assets")
@@ -493,8 +636,22 @@ end
 -- font (FontMods) the same way: each character it has comes from it, the
 -- rest stay the game's. The game's own mod font (a translation's) is kept
 -- and FONT steps aside for it -Elvie
-function fonts.init3(mod, rows)
-  rows[#rows + 1] = { key = "font", type = "choice", label = "FONT", choices = fonts.GEN3_CHOICES, default = fonts.GAME }
+function fonts.init3(mod, rows, menu)
+  fonts.GEN3_ALL = fonts.fanChoices(mod, fonts.GEN3_CHOICES)
+  -- (the fonts that come with Facets, on the CREDITS page) -Elvie
+  if type(menu) == "table" and type(menu.register) == "function" then
+    menu.register({
+      rows = function() return {} end,
+      credits = function()
+        local out = {}
+        local lines = fonts.fanCredits(mod)
+        if #lines > 0 then out[#out + 1] = { text = "FONT", heading = true } end
+        for _, line in ipairs(lines) do out[#out + 1] = { text = line } end
+        return out
+      end,
+    })
+  end
+  rows[#rows + 1] = { key = "font", type = "choice", label = "FONT", choices = fonts.GEN3_ALL, default = fonts.GAME }
   return function()
     local okF, FrlgFont = pcall(require, "src.ui.game3.frlg_font")
     if not (okF and type(FrlgFont) == "table" and type(FrlgFont.setModFont) == "function") then
@@ -515,6 +672,13 @@ function fonts.init3(mod, rows)
             return gbs and fonts.gen3From(gbs, sheet.widths)
           end
           if v == "bold" then return fonts.gen3Bold(sheet) end
+          if isFan(v) then
+            local f = fonts.fan(mod, v)
+            if not f then return nil end
+            local fs = f.sheet
+            return fonts.gen3From({ data = fs.data, byChar = fs.byChar, cellW = 28,
+              cellH = math.min(28, fs.height + 2), capTop = fs.capTop }, sheet.widths)
+          end
         end)
         if ok and f then made[v] = f
         elseif not ok then mod.log:warn("FONT %s: %s", tostring(v), tostring(f)) end
