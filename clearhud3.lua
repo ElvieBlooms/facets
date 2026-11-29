@@ -121,7 +121,7 @@ function clear.init(mod, rows, menu)
       if not hudOn() then return own(...) end
       local G = love.graphics
       if not aside then
-        aside = G.newCanvas(W, H)
+        aside = G.newCanvas(W, H, { dpiscale = 1 })
         aside:setFilter("nearest", "nearest")
       end
       local kept = {}
@@ -198,7 +198,7 @@ function clear.init(mod, rows, menu)
         end
         local G = love.graphics
         if not scene then
-          scene = G.newCanvas(240, 160)
+          scene = G.newCanvas(240, 160, { dpiscale = 1 })
           scene:setFilter("nearest", "nearest")
           mirror = { G.newQuad(0, 80, 240, 32, 240, 160), G.newQuad(0, 84, 240, 16, 240, 160) }
         end
@@ -235,7 +235,7 @@ function clear.init(mod, rows, menu)
         end
         local G = love.graphics
         if not words then
-          words = G.newCanvas(W, H)
+          words = G.newCanvas(W, H, { dpiscale = 1 })
           words:setFilter("nearest", "nearest")
         end
         G.push("all")

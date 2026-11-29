@@ -3468,5 +3468,23 @@ do
   check(math.abs(r * 31 - math.floor(r * 31 + 0.5)) < 1e-9, "scenes: GBC rounds to the Game Boy Color's levels")
 end
 
+-- Android draws at the screen's density (often 2.75): a canvas made
+-- without dpiscale holds a fractional number of texels per pixel, and
+-- one-pixel letters come out uneven. Every canvas Facets makes says its
+-- dpiscale -Elvie
+do
+  local bare = {}
+  for file in lfs.dir(ROOT) do
+    if file:match("%.lua$") then
+      local n = 0
+      for line in io.lines(ROOT .. "/" .. file) do
+        n = n + 1
+        if line:find("newCanvas%s*[(,]") and not line:find("dpiscale") then bare[#bare + 1] = file .. ":" .. n end
+      end
+    end
+  end
+  eq(table.concat(bare, " "), "", "canvases: every one has its dpiscale")
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

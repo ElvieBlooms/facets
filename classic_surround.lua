@@ -120,7 +120,7 @@ function surround.init(m, rows, gen)
               end
               local w, h = src:getDimensions()
               if not snapshot or snapshot:getWidth() ~= w or snapshot:getHeight() ~= h then
-                snapshot = G.newCanvas(w, h)
+                snapshot = G.newCanvas(w, h, { dpiscale = src.getDPIScale and src:getDPIScale() or 1 })
               end
               G.push("all")
               G.setCanvas(snapshot)

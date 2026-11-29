@@ -302,7 +302,7 @@ blurOf = function(image)
     G.push("all")
     while w > 16 do
       w, h = math.max(1, math.floor(w / 2)), math.max(1, math.floor(h / 2))
-      local c = G.newCanvas(w, h)
+      local c = G.newCanvas(w, h, { dpiscale = 1 })
       c:setFilter("linear", "linear")
       G.setCanvas(c)
       G.origin()
@@ -826,7 +826,7 @@ local function startGen1(mod, sceneFor)
     local G = love.graphics
     local sw, sh = src:getDimensions()
     if not aside or aside:getWidth() ~= sw or aside:getHeight() ~= sh then
-      aside = G.newCanvas(sw, sh)
+      aside = G.newCanvas(sw, sh, { dpiscale = 1 })
       aside:setFilter("nearest", "nearest")
     end
     G.push("all")
@@ -968,7 +968,7 @@ function scenes.init(mod, rows)
             local G = love.graphics
             local W, H = 160 + 2 * MX, 144 + 2 * MY
             if not aside then
-              aside = G.newCanvas(W, H)
+              aside = G.newCanvas(W, H, { dpiscale = 1 })
               aside:setFilter("nearest", "nearest")
             end
             G.push("all")

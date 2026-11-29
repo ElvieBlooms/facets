@@ -3,6 +3,7 @@
 ## 1.3.5
 
 - **WoobleView's Field HD** (by poooooby, who also wrote this change): a SET's NPCs stand as tall as the game's own people, drawn at the screen's resolution so the set's detail is kept, instead of a head or so taller. Each sheet is sized by the game's own sprite for that NPC; the copies the game makes in other colours (a palette swap, a reflection in water) are sized with it, so a reflection shrinks with its person. With Field HD off, or without WoobleView, nothing changes. The Game Boy sets keep their own sizes. Needs WoobleView's next release.
+- **CLEAR HUD on Android** (and other phones and handhelds that draw at the screen's density): the letters and lines no longer lose their black to the white edge. Facets' own pictures are now made one pixel to a pixel, as the game's are.
 
 ## 1.3.4
 
