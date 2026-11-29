@@ -112,7 +112,8 @@ function clear.init(mod, rows, menu)
     end
     local MX, MY = 120, 80 -- room round the screen -Elvie
     local W, H = 240 + 2 * MX, 160 + 2 * MY
-    local aside
+    local Px = require("mods.facets.pixels")
+    local aside = {} -- (at the density of what it goes on: pixels.lua) -Elvie
     -- the box pictures, left out while a box draws (the safari box draws a
     -- strip of its own: left out too) -Elvie
     local BOXES = { "drawPlayerBox", "drawEnemyBox", "drawSafariBox", "drawDoublesBox" }
@@ -120,19 +121,14 @@ function clear.init(mod, rows, menu)
     Healthbox.draw = function(...)
       if not hudOn() then return own(...) end
       local G = love.graphics
-      if not aside then
-        aside = G.newCanvas(W, H, { dpiscale = 1 })
-        aside:setFilter("nearest", "nearest")
-      end
+      local c, d = Px.canvas(aside, W, H)
       local kept = {}
       for _, name in ipairs(BOXES) do
         kept[name] = Chrome[name]
         if type(kept[name]) == "function" then Chrome[name] = function() return true end end
       end
       G.push("all")
-      G.setCanvas(aside)
-      G.origin()
-      G.setScissor()
+      Px.begin(c, d)
       G.clear(0, 0, 0, 0)
       G.translate(MX, MY)
       -- the box's own fills (the cream it lays over its picture's baked
@@ -149,11 +145,11 @@ function clear.init(mod, rows, menu)
       for name, fn in pairs(kept) do Chrome[name] = fn end
       if not results[1] then error(results[2], 0) end
       G.push("all")
-      shader:send("size", { W, H })
+      shader:send("size", Px.size(c))
       G.setShader(shader)
       G.setColor(1, 1, 1, 1)
       G.setBlendMode("alpha", "premultiplied")
-      G.draw(aside, -MX, -MY)
+      G.draw(c, -MX, -MY, 0, d, d)
       G.pop()
       return unpack(results, 2)
     end
@@ -182,7 +178,7 @@ function clear.init(mod, rows, menu)
     -- bottom of the screen: its last 32 rows above the box, mirrored (the player's
     -- platform rounding off in its reflection), then the 16 above the
     -- player's platform, clear of the foe's higher up -Elvie
-    local scene, mirror
+    local scene, mirror = {}, nil
     local okG, BattleBg = pcall(require, "src.core.game3.battle.bg")
     local ownTerrain = okG and type(BattleBg) == "table" and BattleBg.draw
     if type(ownTerrain) == "function" then
@@ -197,15 +193,15 @@ function clear.init(mod, rows, menu)
           if gbui.BG_SETS[bg] and not gbui.BG_SETS[bg].gba then return ownTerrain(...) end
         end
         local G = love.graphics
-        if not scene then
-          scene = G.newCanvas(240, 160, { dpiscale = 1 })
-          scene:setFilter("nearest", "nearest")
-          mirror = { G.newQuad(0, 80, 240, 32, 240, 160), G.newQuad(0, 84, 240, 16, 240, 160) }
+        local c, d = Px.canvas(scene, 240, 160)
+        if not mirror or mirror.d ~= d then
+          -- (in the picture's own units, a game pixel being 1/d of them) -Elvie
+          local u = 1 / d
+          mirror = { G.newQuad(0, 80 * u, 240 * u, 32 * u, 240 * u, 160 * u),
+            G.newQuad(0, 84 * u, 240 * u, 16 * u, 240 * u, 160 * u), d = d }
         end
         G.push("all")
-        G.setCanvas(scene)
-        G.origin()
-        G.setScissor()
+        Px.begin(c, d)
         G.clear(0, 0, 0, 0)
         local results = { pcall(ownTerrain, ...) }
         G.pop()
@@ -213,14 +209,14 @@ function clear.init(mod, rows, menu)
         G.push("all")
         G.setColor(1, 1, 1, 1)
         G.setBlendMode("alpha", "premultiplied")
-        G.draw(scene, 0, 0)
-        G.draw(scene, mirror[1], 0, 144, 0, 1, -1)
-        G.draw(scene, mirror[2], 0, 144)
+        G.draw(c, 0, 0, 0, d, d)
+        G.draw(c, mirror[1], 0, 144, 0, d, -d)
+        G.draw(c, mirror[2], 0, 144, 0, d, d)
         G.pop()
         return unpack(results, 2)
       end
     end
-    local words
+    local words = {}
     local function edged(own)
       return function(a, x, y, opts, ...)
         if not (textOn() and (tonumber(y) or 0) >= 112 and now() - panelAt < 0.25) then
@@ -234,25 +230,20 @@ function clear.init(mod, rows, menu)
           opts = o
         end
         local G = love.graphics
-        if not words then
-          words = G.newCanvas(W, H, { dpiscale = 1 })
-          words:setFilter("nearest", "nearest")
-        end
+        local c, d = Px.canvas(words, W, H)
         G.push("all")
-        G.setCanvas(words)
-        G.origin()
-        G.setScissor()
+        Px.begin(c, d)
         G.clear(0, 0, 0, 0)
         G.translate(MX, MY)
         local results = { pcall(own, a, x, y, opts, ...) }
         G.pop()
         if not results[1] then error(results[2], 0) end
         G.push("all")
-        edge:send("size", { W, H })
+        edge:send("size", Px.size(c))
         G.setShader(edge)
         G.setColor(1, 1, 1, 1)
         G.setBlendMode("alpha", "premultiplied")
-        G.draw(words, -MX, -MY)
+        G.draw(c, -MX, -MY, 0, d, d)
         G.pop()
         return unpack(results, 2)
       end

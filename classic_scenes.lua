@@ -727,7 +727,8 @@ local function startGen1(mod, sceneFor)
     mod.log:warn("BATTLE BG on the normal screen: %s", tostring(shader))
     return
   end
-  local aside -- the zone pass's words drawn aside -Elvie
+  local aside, asideD -- the zone pass's words drawn aside, and its density -Elvie
+  local asideKeep = {}
   local function onScreen(self)
     return type(self) == "table" and not (type(self.wideLayout) == "function" and self:wideLayout())
       and not grey() and not (type(self.extendedWorldHUD) == "function" and self:extendedWorldHUD())
@@ -787,7 +788,7 @@ local function startGen1(mod, sceneFor)
         shader:send("size", { sw, sh })
         G.setShader(shader)
         G.setBlendMode("alpha", "premultiplied")
-        G.draw(aside, 0, 0)
+        G.draw(aside, 0, 0, 0, asideD, asideD)
         G.pop()
       end
       return unpack(results)
@@ -825,13 +826,12 @@ local function startGen1(mod, sceneFor)
     if not s then return ownZone(self, src, sx, sy, ...) end
     local G = love.graphics
     local sw, sh = src:getDimensions()
-    if not aside or aside:getWidth() ~= sw or aside:getHeight() ~= sh then
-      aside = G.newCanvas(sw, sh, { dpiscale = 1 })
-      aside:setFilter("nearest", "nearest")
-    end
+    -- (at the density of what it goes on, a pixel to a game pixel:
+    -- pixels.lua) -Elvie
+    local Px = require("mods.facets.pixels")
     G.push("all")
-    G.setCanvas(aside)
-    G.origin()
+    aside, asideD = Px.canvas(asideKeep, sw, sh)
+    Px.begin(aside, asideD)
     G.clear(0, 0, 0, 0)
     local ok, err = pcall(ownZone, self, src, sx, sy, ...)
     G.pop()
@@ -854,7 +854,7 @@ local function startGen1(mod, sceneFor)
     shader:send("size", { sw, sh })
     G.setShader(shader)
     G.setBlendMode("alpha", "premultiplied")
-    G.draw(aside, 0, 0)
+    G.draw(aside, 0, 0, 0, asideD, asideD)
     G.pop()
   end
 end
@@ -946,7 +946,7 @@ function scenes.init(mod, rows)
       if not okSh then
         mod.log:warn("CLEAR HUD: %s", tostring(clearShader))
       else
-        local aside
+        local aside = {}
         local MX, MY = 160, 72 -- room round the screen, for the wide layouts' boxes -Elvie
         local function clearOn(self, part)
           local v = mod.options:get("classicClearHud")
@@ -967,14 +967,12 @@ function scenes.init(mod, rows)
             end
             local G = love.graphics
             local W, H = 160 + 2 * MX, 144 + 2 * MY
-            if not aside then
-              aside = G.newCanvas(W, H, { dpiscale = 1 })
-              aside:setFilter("nearest", "nearest")
-            end
+            -- (at the density of what it goes on, a pixel to a game pixel:
+            -- pixels.lua) -Elvie
+            local Px = require("mods.facets.pixels")
+            local c, d = Px.canvas(aside, W, H)
             G.push("all")
-            G.setCanvas(aside)
-            G.origin()
-            G.setScissor()
+            Px.begin(c, d)
             G.clear(0, 0, 0, 0)
             G.translate(MX, MY)
             local ok, err = pcall(own, self, ...)
@@ -984,11 +982,11 @@ function scenes.init(mod, rows)
             end
             if not ok then error(err, 0) end
             G.push("all")
-            clearShader:send("size", { W, H })
+            clearShader:send("size", Px.size(c))
             G.setShader(clearShader)
             G.setColor(1, 1, 1, 1)
             G.setBlendMode("alpha", "premultiplied")
-            G.draw(aside, -MX, -MY)
+            G.draw(c, -MX, -MY, 0, d, d)
             G.pop()
           end
         end
