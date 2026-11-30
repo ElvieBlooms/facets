@@ -174,9 +174,53 @@ local function activeSheet()
   return nil
 end
 
+-- (or, surest of all, drawn: the running game's own letters, each drawn
+-- by the game into a sheet of their 16x16 cells, white, and their widths
+-- asked of it. Nothing is read from anywhere, so it works where one game
+-- can't read another's files, as on iOS) -Elvie
+local function drawnSheet()
+  local okF, FrlgFont = pcall(require, "src.ui.game3.frlg_font")
+  if not (okF and type(FrlgFont) == "table" and type(FrlgFont.drawGlyph) == "function"
+      and type(FrlgFont.advance) == "function") then return nil end
+  local G = love.graphics
+  local okC, canvas = pcall(G.newCanvas, 256, 512, { dpiscale = 1 })
+  if not okC then return nil end
+  local widths, any = {}, false
+  local colors = { fg = { 1, 1, 1, 1 }, shadow = { 0, 0, 0, 0 } }
+  G.push("all")
+  G.setCanvas(canvas)
+  G.origin()
+  G.setScissor()
+  G.setShader()
+  G.clear(0, 0, 0, 0)
+  G.setBlendMode("alpha")
+  for id = 0, 511 do
+    -- (each at 0, 0 of its own cell, moved there, as a battle's words
+    -- low on the screen are drawn otherwise: CLEAR HUD) -Elvie
+    G.push()
+    G.translate((id % 16) * 16, math.floor(id / 16) * 16)
+    pcall(FrlgFont.drawGlyph, id, 0, 0, { colors = colors })
+    G.pop()
+    local okA, w = pcall(FrlgFont.advance, id)
+    if okA and tonumber(w) then widths[id] = w; any = true end
+  end
+  G.pop()
+  if not any then return nil end
+  local okD, data = pcall(canvas.newImageData, canvas)
+  if not okD then return nil end
+  return { data = data, widths = widths, game = "drawn" }
+end
+
+local sheetMemo = {}
 function fonts.gbaSheet()
+  if sheetMemo.gba then return sheetMemo.gba end
+  local sheet = fonts.findGbaSheet()
+  sheetMemo.gba = sheet
+  return sheet
+end
+function fonts.findGbaSheet()
   if generation() == 3 then
-    local own = activeSheet()
+    local own = drawnSheet() or activeSheet()
     if own then return own end
   end
   local gba = require("mods.facets.classic_gba")
@@ -425,6 +469,10 @@ end
 -- The Game Boy font (Crystal's, or Gold's, Silver's, Red's...): 8x8 cells,
 -- ink on colour 1, from the player's own import, and its charmap -Elvie
 function fonts.gbSheet()
+  if sheetMemo.gb == nil then sheetMemo.gb = fonts.findGbSheet() or false end
+  return sheetMemo.gb or nil
+end
+function fonts.findGbSheet()
   local gb = require("mods.facets.gb")
   local data = gb.readImage(gb.path("assets", "fonts/font.png"))
   local src = gb.readAt(gb.path("data", "font.lua"))
@@ -678,7 +726,14 @@ function fonts.init(mod, rows, menu)
   local gen = generation()
   if gen == 3 then return fonts.init3(mod, rows, menu) end
   if gen ~= 1 and gen ~= 2 then return nil end
-  rows[#rows + 1] = { key = "classicFont", type = "choice", label = "FONT", choices = fonts.fanChoices(mod, fonts.CLASSIC_CHOICES), default = fonts.GAME }
+  -- (GBA reads FireRed's letters from another game's import: offered only
+  -- where that can be read. On iOS one game can't read another's) -Elvie
+  local base = fonts.CLASSIC_CHOICES
+  if not fonts.gbaSheet() then
+    base = {}
+    for _, c in ipairs(fonts.CLASSIC_CHOICES) do if c[2] ~= "gba" then base[#base + 1] = c end end
+  end
+  rows[#rows + 1] = { key = "classicFont", type = "choice", label = "FONT", choices = fonts.fanChoices(mod, base), default = fonts.GAME }
   return function()
     local okF, Font = pcall(require, "src.render.Font")
     if not (okF and type(Font) == "table" and type(Font.load) == "function") then
@@ -762,7 +817,14 @@ end
 -- rest stay the game's. The game's own mod font (a translation's) is kept
 -- and FONT steps aside for it -Elvie
 function fonts.init3(mod, rows, menu)
-  fonts.GEN3_ALL = fonts.fanChoices(mod, fonts.GEN3_CHOICES)
+  -- (GBC reads Crystal's letters from another game's import: offered only
+  -- where that can be read) -Elvie
+  local base = fonts.GEN3_CHOICES
+  if not fonts.gbSheet() then
+    base = {}
+    for _, c in ipairs(fonts.GEN3_CHOICES) do if c[2] ~= "gbc" then base[#base + 1] = c end end
+  end
+  fonts.GEN3_ALL = fonts.fanChoices(mod, base)
   -- (the fonts that come with Facets, on the CREDITS page) -Elvie
   if type(menu) == "table" and type(menu.register) == "function" then
     menu.register({
