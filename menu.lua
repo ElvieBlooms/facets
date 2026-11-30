@@ -266,8 +266,8 @@ menu.TOPICS3 = {
     keys = { "setMons", "animMons", "animMode", "backMons", "sizeMons" } },
   { id = "battle", short = "Battle scenes and boxes.", label = "BATTLE", about = "What stands behind each battle, and the battle boxes.",
     keys = { "gbcBattleBg", "sceneBorders", "bgColour", "sceneTime", "gbcHud", "clearHud", "battleTextBox" } },
-  { id = "menus", short = "Frames, text box and PAPER.", label = "MENUS", about = "Window frames, the text box, PAPER, and what fills the space round the game.",
-    keys = { "gbcFrame", "gbcTextBox", "surround", "paper", "paperDetail", "paperPrecache" } },
+  { id = "menus", short = "Frames, text box, font and PAPER.", label = "MENUS", about = "Window frames, the text box, the font, PAPER, and what fills the space round the game.",
+    keys = { "gbcFrame", "gbcTextBox", "font", "surround", "paper", "paperDetail", "paperPrecache" } },
   { id = "effects", short = "The filter and its dots.", label = "EFFECTS", about = "Old-handheld looks: the filter and its dots.",
     keys = { "filter", "filterOn", "dots", "shades" } },
 }
