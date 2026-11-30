@@ -395,13 +395,19 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
             && inBox > 0.5 && keptAt(sc) < 0.5) {
           float onPaper = 0.0;
           float light = 0.0;
+          float nearText = 0.0;
           for (int i = 0; i < 8; i++) {
             onPaper = max(onPaper, goesDark(tex, tc, sc, around(i)));
             onPaper = max(onPaper, goesDark(tex, tc, sc, 2.0 * around(i)));
             light = max(light, staysLight(tex, tc, sc, around(i)));
+            nearText = max(nearText, step(dot(nbTex(tex, tc, sc, around(i)), vec3(0.299, 0.587, 0.114)), 0.45));
           }
+          // (a shadow shut inside its own letter, a thick letter's narrow
+          // hole, PRESS START's O: the outline too, not left light, which
+          // read as a bar across it) -Elvie
+          float shut = shade * nearText * inBox * (1.0 - light);
           onPaper *= inBox * (1.0 - light);
-          if (onPaper > 0.5) o = text > 0.5 ? vec3(0.93, 0.93, 0.94) : mix(paper, vec3(0.93), 0.22);
+          if (onPaper > 0.5 || shut > 0.5) o = text > 0.5 ? vec3(0.93, 0.93, 0.94) : mix(paper, vec3(0.93), 0.22);
         }
       }
     }
@@ -2384,6 +2390,16 @@ function filter.init(mod, rows, menu)
         -- letters and border are inked. A box of another colour (the
         -- Pokégear's cream) is left to the pass -Elvie
         local pp = paperNow()
+        -- A window opened on a box that keeps its own pale colour (the move
+        -- list on Crystal's pink text box) keeps it too: owned light and
+        -- kept, drawn in the game's own palette, black letters and all.
+        -- (Owned dark, only its letters went dark, in strips) -Elvie
+        if pp and type(tx) == "number" and type(ty) == "number" then
+          local lc, _, light = filter.ownedAt(tx * 8 + 4, ty * 8 + 4)
+          if light and type(lc) == "table" and filter.own(tx * 8, ty * 8, tw * 8, th * 8, lc, nil, true) then
+            return ownBox(tx, ty, tw, th, fill, ...)
+          end
+        end
         local white = fill == nil or (type(fill) == "table" and (tonumber(fill[1]) or 0) >= 200
           and (tonumber(fill[2]) or 0) >= 200 and (tonumber(fill[3]) or 0) >= 200)
         if pp and white and type(tx) == "number" and type(tw) == "number"
