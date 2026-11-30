@@ -403,11 +403,12 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
             nearText = max(nearText, step(dot(nbTex(tex, tc, sc, around(i)), vec3(0.299, 0.587, 0.114)), 0.45));
           }
           // (a shadow shut inside its own letter, a thick letter's narrow
-          // hole, PRESS START's O: the outline too, not left light, which
-          // read as a bar across it) -Elvie
-          float shut = shade * nearText * inBox * (1.0 - light);
+          // hole, PRESS START's O: the paper, so the hole reads open. Left
+          // light it read as a bar across it) -Elvie
+          float shut = shade * nearText * inBox * (1.0 - light) * (1.0 - step(0.5, onPaper * inBox * (1.0 - light)));
           onPaper *= inBox * (1.0 - light);
-          if (onPaper > 0.5 || shut > 0.5) o = text > 0.5 ? vec3(0.93, 0.93, 0.94) : mix(paper, vec3(0.93), 0.22);
+          if (onPaper > 0.5) o = text > 0.5 ? vec3(0.93, 0.93, 0.94) : mix(paper, vec3(0.93), 0.22);
+          else if (shut > 0.5) o = paper;
         }
       }
     }

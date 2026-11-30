@@ -39,7 +39,7 @@ function fonts.imageFont(list, height, spacing)
   for _, g in ipairs(list) do total = total + g.w + 1 end
   local out = love.image.newImageData(total, height)
   local SEP = { 1, 0, 1, 1 }
-  local chars = {}
+  local chars, segs = {}, {}
   local x = 0
   out:setPixel(x, 0, SEP[1], SEP[2], SEP[3], SEP[4])
   for row = 0, height - 1 do out:setPixel(x, row, SEP[1], SEP[2], SEP[3], SEP[4]) end
@@ -72,6 +72,7 @@ function fonts.imageFont(list, height, spacing)
         end
       end
     end
+    segs[#segs + 1] = { x, g.w }
     x = x + g.w
     for row = 0, height - 1 do out:setPixel(x, row, SEP[1], SEP[2], SEP[3], SEP[4]) end
     x = x + 1
@@ -79,6 +80,62 @@ function fonts.imageFont(list, height, spacing)
   end
   local ok, font = pcall(love.graphics.newImageFont, out, table.concat(chars), spacing or 0)
   if not ok then return nil, font end
+  fonts.lastStrip = { data = out, chars = chars, segs = segs, height = height, spacing = spacing or 0 }
+  if font.setFilter then font:setFilter("nearest", "nearest") end
+  return font
+end
+
+-- The shadow for a font made by imageFont (its strip, fonts.lastStrip):
+-- each letter's own pixels, less those that would land, a pixel right and
+-- down, inside the letter's own hole or between its strokes. FireRed's letters are thin and
+-- their holes wide; a thick letter brought to FireRed's width (PRESS
+-- START's O) had its hole filled with shadow -Elvie
+function fonts.shadowFont(strip)
+  if not strip then return nil end
+  local data, H = strip.data:clone(), strip.height
+  for _, sg in ipairs(strip.segs) do
+    local x0, w = sg[1], sg[2]
+    local function ink(c, r)
+      if c < 0 or r < 0 or c >= w or r >= H then return false end
+      local _, _, _, a = strip.data:getPixel(x0 + c, r)
+      return a > 0.5
+    end
+    -- the clear pixels reachable from round the letter: the rest are its
+    -- holes -Elvie
+    local out, queue = {}, { { -1, -1 } }
+    local function key(c, r) return (r + 1) * (w + 3) + (c + 1) end
+    out[key(-1, -1)] = true
+    local qi = 1
+    while qi <= #queue do
+      local c, r = queue[qi][1], queue[qi][2]
+      qi = qi + 1
+      for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+        local nc, nr = c + d[1], r + d[2]
+        if nc >= -1 and nr >= -1 and nc <= w and nr <= H and not out[key(nc, nr)] and not ink(nc, nr) then
+          out[key(nc, nr)] = true
+          queue[#queue + 1] = { nc, nr }
+        end
+      end
+    end
+    for r = 0, H - 1 do
+      for c = 0, w - 1 do
+        local tc, tr = c + 1, r + 1
+        -- (or between its strokes on that row: a U's or an H's middle,
+        -- too narrow on a thick letter for a shadow to read) -Elvie
+        local between = false
+        if tc < w and tr < H and not ink(tc, tr) then
+          local left, right = false, false
+          for k = 0, tc - 1 do if ink(k, tr) then left = true; break end end
+          for k = tc + 1, w - 1 do if ink(k, tr) then right = true; break end end
+          between = left and right
+        end
+        local hole = tc < w and tr < H and not ink(tc, tr) and (not out[key(tc, tr)] or between)
+        if ink(c, r) and hole then data:setPixel(x0 + c, r, 0, 0, 0, 0) end
+      end
+    end
+  end
+  local ok, font = pcall(love.graphics.newImageFont, data, table.concat(strip.chars), strip.spacing)
+  if not ok then return nil end
   if font.setFilter then font:setFilter("nearest", "nearest") end
   return font
 end
@@ -243,7 +300,8 @@ fonts.CLASSIC_CHOICES = { { "GAME", "game" }, { "BOLD", "bold" }, { "GBA", "gba"
 -- The source columns (0-based) for each column of a glyph `w` wide
 -- brought to `target` columns of ink, or nil when it's blank. Two columns
 -- side by side become one (their pixels together), the pair that differs
--- least each time, nearest the middle: a stroke two pixels thick goes to
+-- least each time (the inkier, then nearest the middle): a stroke two
+-- pixels thick goes to
 -- one, and a slant (Y, V) loses a step rather than a piece. Each entry is
 -- a list of the columns that make it -Elvie
 function fonts.fitCols(data, gx, gy, w, h, target)
@@ -269,13 +327,45 @@ function fonts.fitCols(data, gx, gy, w, h, target)
     for r = 1, h do if a.bits[r] ~= b.bits[r] then n = n + 1 end end
     return n
   end
+  local function ink(a, b)
+    local n = 0
+    for r = 1, h do if a.bits[r] or b.bits[r] then n = n + 1 end end
+    return n
+  end
+  -- of pairs that differ as little, the one with the most ink: a stroke
+  -- two pixels thick goes to one before an O's hollow middle closes up
+  -- (PRESS START's O and U had their holes squeezed shut) -Elvie
+  -- the holes across each row (a gap with ink either side): a merge that
+  -- shuts one (an O's middle, the 0's) costs more -Elvie
+  local function gaps(list, skip)
+    local n = 0
+    for r = 1, h do
+      local seen, gap = false, false
+      for i, e in ipairs(list) do
+        local on = e.bits[r]
+        if skip and i == skip then on = on or list[i + 1].bits[r] end
+        if not (skip and i == skip + 1) then
+          if on then
+            if seen and gap then n = n + 1 end
+            seen, gap = true, false
+          elseif seen then
+            gap = true
+          end
+        end
+      end
+    end
+    return n
+  end
   while #src > math.max(1, target) do
-    local best, bestCost
+    local best, bestCost, bestInk
     local mid = #src / 2
+    local holes = gaps(src)
     for i = 1, #src - 1 do
-      local c = cost(src[i], src[i + 1])
-      if not best or c < bestCost or (c == bestCost and math.abs(i - mid) < math.abs(best - mid)) then
-        best, bestCost = i, c
+      local c = cost(src[i], src[i + 1]) + 2 * (holes - gaps(src, i))
+      local k = ink(src[i], src[i + 1])
+      if not best or c < bestCost or (c == bestCost and (k > bestInk
+          or (k == bestInk and math.abs(i - mid) < math.abs(best - mid)))) then
+        best, bestCost, bestInk = i, c, k
       end
     end
     local a, b = src[best], src[best + 1]
@@ -353,11 +443,12 @@ function fonts.gen3From(sheet, widths)
   table.sort(list, function(a, b) return a.ch < b.ch end)
   local font = fonts.imageFont(list, chh, 0)
   if not font then return nil end
+  local shadowFont = fonts.shadowFont(fonts.lastStrip)
   local have = {}
   for _, g in ipairs(list) do have[g.ch] = true end
   -- the capitals' tops on FireRed's row 4, their foot on its line (row
   -- 10) -Elvie
-  return { font = font, yOffset = 4 - capTop, tiles = fonts.missing(have) }
+  return { font = font, shadowFont = shadowFont, yOffset = 4 - capTop, tiles = fonts.missing(have) }
 end
 
 -- A code point as UTF-8 (LuaJIT has no utf8 library) -Elvie
@@ -659,6 +750,7 @@ function fonts.init3(mod, rows, menu)
       return
     end
     local engineDef -- the game's own mod font, as it last set it -Elvie
+    local active -- the font made here that's in, or nil -Elvie
     local own = FrlgFont.setModFont
     local made = {}
     local function build(v)
@@ -691,6 +783,7 @@ function fonts.init3(mod, rows, menu)
         or (type(engineDef.pages) == "table" and next(engineDef.pages) ~= nil)
         or (type(engineDef.charmap) == "table" and #engineDef.charmap > 0))
       local f = not theirs and v ~= fonts.GAME and v ~= nil and build(v) or nil
+      active = nil
       if not f then return own(engineDef) end
       local G = love.graphics
       local newFont = G.newFont
@@ -701,7 +794,32 @@ function fonts.init3(mod, rows, menu)
       local ok, res = pcall(own, { ttf = { file = SENTINEL, yOffset = f.yOffset, spacing = 0, tiles = f.tiles } })
       G.newFont = newFont
       if not ok then error(res, 0) end
+      active = f
       return res
+    end
+    -- each letter's shadow from its own shadow font (shadowFont: none in
+    -- its holes), the letter from the font, as FontMods draws them -Elvie
+    local okM, FontMods = pcall(require, "src.ui.game3.font_mods")
+    if okM and type(FontMods) == "table" and type(FontMods.ttfDraw) == "function" then
+      local ownDraw = FontMods.ttfDraw
+      FontMods.ttfDraw = function(ch, x, y, fg, shadow, setColor, ...)
+        local f = active
+        if not (f and f.shadowFont) then return ownDraw(ch, x, y, fg, shadow, setColor, ...) end
+        local G = love.graphics
+        local previous = G.getFont()
+        local ty = y + f.yOffset
+        if shadow and (not shadow[4] or shadow[4] > 0) then
+          G.setFont(f.shadowFont)
+          setColor(shadow)
+          G.print(ch, x + 1, ty + 1)
+        end
+        if fg and (not fg[4] or fg[4] > 0) then
+          G.setFont(f.font)
+          setColor(fg)
+          G.print(ch, x, ty)
+        end
+        G.setFont(previous)
+      end
     end
     FrlgFont.setModFont = function(def, ...)
       engineDef = def
