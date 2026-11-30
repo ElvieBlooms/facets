@@ -121,14 +121,14 @@ function clear.init(mod, rows, menu)
     Healthbox.draw = function(...)
       if not hudOn() then return own(...) end
       local G = love.graphics
-      local c, d = Px.canvas(aside, W, H)
+      local c, kx, ky = Px.canvas(aside, W, H)
       local kept = {}
       for _, name in ipairs(BOXES) do
         kept[name] = Chrome[name]
         if type(kept[name]) == "function" then Chrome[name] = function() return true end end
       end
       G.push("all")
-      Px.begin(c, d)
+      Px.begin(c, kx, ky)
       G.clear(0, 0, 0, 0)
       G.translate(MX, MY)
       -- the box's own fills (the cream it lays over its picture's baked
@@ -149,7 +149,7 @@ function clear.init(mod, rows, menu)
       G.setShader(shader)
       G.setColor(1, 1, 1, 1)
       G.setBlendMode("alpha", "premultiplied")
-      G.draw(c, -MX, -MY, 0, d, d)
+      G.draw(c, -MX, -MY, 0, kx, ky)
       G.pop()
       return unpack(results, 2)
     end
@@ -193,15 +193,17 @@ function clear.init(mod, rows, menu)
           if gbui.BG_SETS[bg] and not gbui.BG_SETS[bg].gba then return ownTerrain(...) end
         end
         local G = love.graphics
-        local c, d = Px.canvas(scene, 240, 160)
-        if not mirror or mirror.d ~= d then
-          -- (in the picture's own units, a game pixel being 1/d of them) -Elvie
-          local u = 1 / d
-          mirror = { G.newQuad(0, 80 * u, 240 * u, 32 * u, 240 * u, 160 * u),
-            G.newQuad(0, 84 * u, 240 * u, 16 * u, 240 * u, 160 * u), d = d }
+        local c, kx, ky = Px.canvas(scene, 240, 160)
+        if not mirror or mirror.c ~= c then
+          -- (in the picture's own units, a game pixel being 1/kx across
+          -- and 1/ky down) -Elvie
+          local ux, uy = 1 / kx, 1 / ky
+          local cw, ch = c:getDimensions()
+          mirror = { G.newQuad(0, 80 * uy, 240 * ux, 32 * uy, cw, ch),
+            G.newQuad(0, 84 * uy, 240 * ux, 16 * uy, cw, ch), c = c }
         end
         G.push("all")
-        Px.begin(c, d)
+        Px.begin(c, kx, ky)
         G.clear(0, 0, 0, 0)
         local results = { pcall(ownTerrain, ...) }
         G.pop()
@@ -209,9 +211,9 @@ function clear.init(mod, rows, menu)
         G.push("all")
         G.setColor(1, 1, 1, 1)
         G.setBlendMode("alpha", "premultiplied")
-        G.draw(c, 0, 0, 0, d, d)
-        G.draw(c, mirror[1], 0, 144, 0, d, -d)
-        G.draw(c, mirror[2], 0, 144, 0, d, d)
+        G.draw(c, 0, 0, 0, kx, ky)
+        G.draw(c, mirror[1], 0, 144, 0, kx, -ky)
+        G.draw(c, mirror[2], 0, 144, 0, kx, ky)
         G.pop()
         return unpack(results, 2)
       end
@@ -230,9 +232,9 @@ function clear.init(mod, rows, menu)
           opts = o
         end
         local G = love.graphics
-        local c, d = Px.canvas(words, W, H)
+        local c, kx, ky = Px.canvas(words, W, H)
         G.push("all")
-        Px.begin(c, d)
+        Px.begin(c, kx, ky)
         G.clear(0, 0, 0, 0)
         G.translate(MX, MY)
         local results = { pcall(own, a, x, y, opts, ...) }
@@ -243,7 +245,7 @@ function clear.init(mod, rows, menu)
         G.setShader(edge)
         G.setColor(1, 1, 1, 1)
         G.setBlendMode("alpha", "premultiplied")
-        G.draw(c, -MX, -MY, 0, d, d)
+        G.draw(c, -MX, -MY, 0, kx, ky)
         G.pop()
         return unpack(results, 2)
       end

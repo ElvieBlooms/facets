@@ -10,7 +10,7 @@
   - Bolder letters keep the gap before the next one. Anything a font hasn't got (the arrows, the PK MN pair) stays the game's own. A translation that brings its own font keeps it.
 - **WoobleView's Field HD** (by poooooby, who also wrote this change): a SET's NPCs stand as tall as the game's own people, drawn at the screen's resolution so the set's detail is kept, instead of a head or so taller. Each sheet is sized by the game's own sprite for that NPC; the copies the game makes in other colours (a palette swap, a reflection in water) are sized with it, so a reflection shrinks with its person. With Field HD off, or without WoobleView, nothing changes. The Game Boy sets keep their own sizes. Needs WoobleView's next release.
 - **DARK on Gold, Silver and Crystal's battles**: the move list and the FIGHT menu keep the text box's own pale colour, with black letters, as the text box does. Only their letters went dark, in strips.
-- **CLEAR HUD on Android** (and other screens that draw at their density): the letters and lines no longer lose their black to the white edge. Facets' own pictures for it are made at the density of the screen's, with one of their pixels to each game pixel, so they're as crisp as the game's own.
+- **CLEAR HUD on Android** (and other screens that draw at their density): the letters and lines no longer lose their black to the white edge. Facets' own pictures for it are made at the density of the screen's, with one of their pixels to each game pixel, so they're as crisp as the game's own. On screens with an uneven density (2.75, say), your side's name, level and HP no longer slip off their rows, with the bottom of the HP numbers or the end of the level cut off.
 
 ## 1.3.4
 

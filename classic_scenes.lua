@@ -704,9 +704,10 @@ local function startGen1(mod, sceneFor)
     extern Image paper;
     extern vec2 offset;
     extern vec2 size;
+    extern vec2 asize; // the words' picture, a little bigger (pixels.lua) -Elvie
     vec4 effect(vec4 colour, Image tex, vec2 uv, vec2 at) {
       vec4 c = Texel(tex, uv) * colour;
-      vec2 p = uv * size - offset;
+      vec2 p = uv * asize - offset;
       if (p.x >= 0.0 && p.y >= 0.0 && p.x < size.x && p.y < size.y) {
         if (Texel(paper, p / size).a < 0.01) {
           // a white rim round the boxes' letters and lines, so they read
@@ -727,7 +728,7 @@ local function startGen1(mod, sceneFor)
     mod.log:warn("BATTLE BG on the normal screen: %s", tostring(shader))
     return
   end
-  local aside, asideD -- the zone pass's words drawn aside, and its density -Elvie
+  local aside, asideX, asideY -- the zone pass's words drawn aside, and its scales (pixels.lua) -Elvie
   local asideKeep = {}
   local function onScreen(self)
     return type(self) == "table" and not (type(self.wideLayout) == "function" and self:wideLayout())
@@ -786,9 +787,10 @@ local function startGen1(mod, sceneFor)
         shader:send("paper", src)
         shader:send("offset", { zx, zy })
         shader:send("size", { sw, sh })
+        shader:send("asize", require("mods.facets.pixels").size(aside))
         G.setShader(shader)
         G.setBlendMode("alpha", "premultiplied")
-        G.draw(aside, 0, 0, 0, asideD, asideD)
+        G.draw(aside, 0, 0, 0, asideX, asideY)
         G.pop()
       end
       return unpack(results)
@@ -830,8 +832,8 @@ local function startGen1(mod, sceneFor)
     -- pixels.lua) -Elvie
     local Px = require("mods.facets.pixels")
     G.push("all")
-    aside, asideD = Px.canvas(asideKeep, sw, sh)
-    Px.begin(aside, asideD)
+    aside, asideX, asideY = Px.canvas(asideKeep, sw, sh)
+    Px.begin(aside, asideX, asideY)
     G.clear(0, 0, 0, 0)
     local ok, err = pcall(ownZone, self, src, sx, sy, ...)
     G.pop()
@@ -852,9 +854,10 @@ local function startGen1(mod, sceneFor)
     shader:send("paper", src)
     shader:send("offset", { sx or 0, sy or 0 })
     shader:send("size", { sw, sh })
+    shader:send("asize", Px.size(aside))
     G.setShader(shader)
     G.setBlendMode("alpha", "premultiplied")
-    G.draw(aside, 0, 0, 0, asideD, asideD)
+    G.draw(aside, 0, 0, 0, asideX, asideY)
     G.pop()
   end
 end
@@ -970,9 +973,9 @@ function scenes.init(mod, rows)
             -- (at the density of what it goes on, a pixel to a game pixel:
             -- pixels.lua) -Elvie
             local Px = require("mods.facets.pixels")
-            local c, d = Px.canvas(aside, W, H)
+            local c, kx, ky = Px.canvas(aside, W, H)
             G.push("all")
-            Px.begin(c, d)
+            Px.begin(c, kx, ky)
             G.clear(0, 0, 0, 0)
             G.translate(MX, MY)
             local ok, err = pcall(own, self, ...)
@@ -986,7 +989,7 @@ function scenes.init(mod, rows)
             G.setShader(clearShader)
             G.setColor(1, 1, 1, 1)
             G.setBlendMode("alpha", "premultiplied")
-            G.draw(c, -MX, -MY, 0, d, d)
+            G.draw(c, -MX, -MY, 0, kx, ky)
             G.pop()
           end
         end

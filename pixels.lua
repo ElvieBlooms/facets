@@ -30,25 +30,35 @@ end
 
 -- A pw x ph picture (in its own pixels, one to a game pixel) at the
 -- density of what's being drawn on, kept in `keep` and made again when
--- that changes. Returns the canvas and the density -Elvie
+-- that changes. LÖVE makes a picture a whole number of its own units
+-- across, so at a density like 2.75 it can't be exactly pw/d: it's made a
+-- little bigger, and the true scale each way (its pixels over its units,
+-- near d but not quite) is what's drawn in and put down with. At 2.75 a
+-- scale of d slid a game pixel a little more the further right and down
+-- it was, until your side's name and HP slipped off their rows (Kenth's
+-- and Theeohn's photos). Returns the canvas and the two scales -Elvie
 function pixels.canvas(keep, pw, ph)
   local G = love.graphics
   local d = pixels.density()
   local c = keep.canvas
   if not (c and keep.d == d and keep.w == pw and keep.h == ph) then
-    c = G.newCanvas(pw / d, ph / d, { dpiscale = d })
+    c = G.newCanvas(math.ceil(pw / d - 1e-6), math.ceil(ph / d - 1e-6), { dpiscale = d })
     c:setFilter("nearest", "nearest")
+    local uw, uh = c:getDimensions()
+    local xw, xh = uw * d, uh * d
+    if c.getPixelDimensions then xw, xh = c:getPixelDimensions() end
     keep.canvas, keep.d, keep.w, keep.h = c, d, pw, ph
+    keep.sx, keep.sy = xw / uw, xh / uh
   end
-  return c, d
+  return c, keep.sx, keep.sy
 end
 
 -- Into the picture: one game pixel to one of its pixels, from 0, 0 -Elvie
-function pixels.begin(c, d)
+function pixels.begin(c, sx, sy)
   local G = love.graphics
   G.setCanvas(c)
   G.origin()
-  G.scale(1 / d, 1 / d)
+  G.scale(1 / sx, 1 / (sy or sx))
   G.setScissor()
 end
 
