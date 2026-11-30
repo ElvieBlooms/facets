@@ -144,7 +144,41 @@ end
 -- clear, the capitals' tops on row 3 and the line on row 10, widths from
 -- the game's own table -Elvie
 local GBA_GAMES = { "firered", "leafgreen", "emerald" }
+-- (in a GBA game, its own: read as the game reads it, from its own
+-- import, wherever that lives on the device) -Elvie
+local function activeSheet()
+  local okC, CacheFs = pcall(require, "src.import.CacheFs")
+  if not (okC and type(CacheFs) == "table" and type(CacheFs.readActive) == "function") then return nil end
+  local data
+  for _, path in ipairs({ "chrome/fonts/latin_normal_fg.rgba", "data/generated/gba/chrome/fonts/latin_normal_fg.rgba" }) do
+    local ok, bytes = pcall(CacheFs.readActive, path)
+    if ok and type(bytes) == "string" and #bytes == 256 * 512 * 4 then
+      local okI, id = pcall(love.image.newImageData, 256, 512, "rgba8", bytes)
+      if okI then data = id; break end
+    end
+  end
+  local widths
+  for _, path in ipairs({ "data/generated/gba/chrome/fonts/latin_widths.lua", "chrome/fonts/latin_widths.lua" }) do
+    local ok, src = pcall(CacheFs.readActive, path)
+    if ok and type(src) == "string" then
+      local chunk = load(src, "=latin_widths", "t", {})
+      local okW, w = pcall(chunk or function() end)
+      if okW and type(w) == "table" then widths = w; break end
+    end
+  end
+  if not widths then
+    local ok, w = pcall(require, "src.import.gba.chrome.fonts.latin_widths")
+    if ok and type(w) == "table" then widths = w end
+  end
+  if data and widths then return { data = data, widths = widths, game = "active" } end
+  return nil
+end
+
 function fonts.gbaSheet()
+  if generation() == 3 then
+    local own = activeSheet()
+    if own then return own end
+  end
   local gba = require("mods.facets.classic_gba")
   for _, game in ipairs(GBA_GAMES) do
     local data = gba.image(gba.read(game, "chrome/fonts/latin_normal_fg.rgba"), 256, 512)
@@ -773,7 +807,8 @@ function fonts.init3(mod, rows, menu)
           end
         end)
         if ok and f then made[v] = f
-        elseif not ok then mod.log:warn("FONT %s: %s", tostring(v), tostring(f)) end
+        elseif not ok then mod.log:warn("FONT %s: %s", tostring(v), tostring(f))
+        else mod.log:warn("FONT %s: its letters couldn't be made (no FireRed, LeafGreen or Emerald font found)", tostring(v)) end
       end
       return made[v] or nil
     end
@@ -795,6 +830,7 @@ function fonts.init3(mod, rows, menu)
       G.newFont = newFont
       if not ok then error(res, 0) end
       active = f
+      if mod.log and type(mod.log.info) == "function" then mod.log:info("FONT %s in", tostring(v)) end
       return res
     end
     -- each letter's shadow from its own shadow font (shadowFont: none in
