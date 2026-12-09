@@ -3506,6 +3506,36 @@ do
   eq(table.concat(bare, " "), "", "fonts: every one made at a density of 1")
 end
 
+-- PIKACHU PICS: Yellow's pictures of Pikachu, in colour or LouLillie's -Elvie
+do
+  package.loaded["mods.facets.pikachu_pics"] = nil
+  local pics = dofile(ROOT .. "/pikachu_pics.lua")
+  eq(pics.frameOf("assets/generated/pikachu/pikapic_10_23.png"), "10_23", "pics: Yellow's frame from its path")
+  eq(pics.frameOf("save/mod-derived/pink_presentation/pikachu/pikapic_1.png"), nil, "pics: not a port's (Pink's Clefairy)")
+  eq(pics.frameOf("mods/facets/assets/pikachu/red.png"), nil, "pics: not Facets' own Pikachu looks")
+  local n, keys = 0, {}
+  for k in pairs(pics.MAP.color) do n = n + 1; keys[k] = true end
+  eq(n, 63, "pics: every one of Yellow's 63 frames has its colours")
+  local same, files = true, true
+  for k, v in pairs(pics.MAP.loulillie) do
+    if not keys[k] then same = false end
+    local f = io.open(ROOT .. "/assets/pikachu_pics/loulillie/" .. v .. ".png", "rb")
+    if f then f:close() else files = false end
+  end
+  check(same, "pics: LOULILLIE has a picture for the same frames")
+  check(files, "pics: every LOULILLIE picture it names is there")
+  -- a line stays Yellow's; its see-through Pikachu takes the colour; the
+  -- open background stays clear -Elvie
+  local r, g, b, a = pics.mix({ 0, 0, 0, 1 }, { 1, 0.85, 0.15, 254 / 255 }, false, true)
+  eq(r + g + b, 0, "pics: Yellow's line kept")
+  r, g, b, a = pics.mix({ 1, 1, 1, 0 }, { 1, 0.85, 0.15, 1 }, false, true)
+  eq(a, 1, "pics: Pikachu's see-through white coloured")
+  r, g, b, a = pics.mix({ 1, 1, 1, 0 }, { 1, 0.4, 0.3, 1 }, false, false)
+  eq(a, 0, "pics: the open background stays clear on a frame of its own")
+  r, g, b, a = pics.mix({ 1 / 3, 1 / 3, 1 / 3, 1 }, { 1, 0.85, 0.15, 1 }, false, true)
+  eq(r, 1 / 3, "pics: a bucket's dark grey stays on a frame of its own")
+end
+
 -- FONT: fitting another font's letters to the game's rows and widths -Elvie
 do
   local F = require("mods.facets.fonts")

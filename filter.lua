@@ -1572,6 +1572,10 @@ function filter.init(mod, rows, menu)
         if info then images[img] = { path = path, back = info.back, whole = info.whole } end
         return img
       end
+      -- a picture Facets makes itself kept whole too (pikachu_pics.lua's) -Elvie
+      filter.markPicture = function(img)
+        if img then images[img] = { back = false, whole = true } end
+      end
       local ownNew = G.newImage
       G.newImage = function(src, ...)
         return tag(ownNew(src, ...), src)

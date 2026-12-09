@@ -125,6 +125,12 @@ function credits.entries(rows, read, fills)
         for _, line in ipairs(list(meta.battleCredit)) do out[#out + 1] = { text = line } end
       end
     end
+    if key == "classicNpcs" and byKey.classicPikaPics then
+      for _, set in ipairs({ "color", "loulillie" }) do
+        local meta = read("assets/pikachu_pics/" .. set .. "/meta.json")
+        if type(meta) == "table" then add("PIKACHU PICTURES: " .. tostring(meta.label or set:upper()), meta) end
+      end
+    end
     if key == "classicNpcs" and byKey.classicClefairy then
       local meta = read("assets/clefairy/meta.json")
       if type(meta) == "table" then

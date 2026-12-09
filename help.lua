@@ -88,6 +88,14 @@ help.TEXT = {
     },
     other = "A dressed-up Pikachu look.",
   },
+  classicPikaPics = {
+    about = "The pictures of your Pikachu when you talk to it, in Yellow.",
+    choices = {
+      game = "Yellow's own pictures.",
+      color = "oestranhomundodek's colouring, over Yellow's own lines from your import.",
+      loulillie = "LouLillie's pictures, from Pokémon Recharged Yellow, in a bigger box.",
+    },
+  },
   classicClefairy = {
     about = "Your Clefairy, following you on the map, with Pokémon Pink's mods.",
     choices = {
