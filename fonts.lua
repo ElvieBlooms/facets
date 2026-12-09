@@ -813,6 +813,32 @@ function fonts.init(mod, rows, menu)
       end)
     end
     reload()
+
+    -- Crystal's place-name sign prints in white, which its own letters
+    -- (black tiles) don't take up. A font drawn as letters does: it came
+    -- out white, the sign's colours made that its yellow, and the name
+    -- was gone. On the sign, Facets' fonts print in black as the tiles
+    -- do -Elvie
+    local okS, Sign = pcall(require, "src.world.gen2.MapNameSign")
+    if okS and type(Sign) == "table" and type(Sign.draw) == "function" and type(Font.drawCode) == "function" then
+      local drawSign = Sign.draw
+      Sign.draw = function(...)
+        local v = mod.options:get("classicFont")
+        if v == fonts.GAME or v == nil or v == "bold" then return drawSign(...) end
+        local G = love.graphics
+        local drawCode = Font.drawCode
+        Font.drawCode = function(code, x, y)
+          local r, g, b, a = G.getColor()
+          G.setColor(0, 0, 0, a)
+          drawCode(code, x, y)
+          G.setColor(r, g, b, a)
+        end
+        local results = { pcall(drawSign, ...) }
+        Font.drawCode = drawCode
+        if not results[1] then error(results[2], 0) end
+        return unpack(results, 2)
+      end
+    end
   end
 end
 
