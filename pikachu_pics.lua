@@ -131,6 +131,12 @@ pics.SHINES = {
   ["22"] = { { 13, 26 }, { 26, 26 } }, ["23"] = { { 13, 24 }, { 25, 24 } },
   ["28_9"] = { { 13, 31 }, { 24, 31 } },
 }
+-- Clefairy's tail curl, open at the picture's edge: a pixel of each region
+-- to fill pink, frame = { { x, y }, ... } -Elvie
+pics.CLEF_TAILS = {
+  ["6"] = { { 31, 32 } }, ["6_19"] = { { 31, 32 } }, ["13"] = { { 31, 32 } },
+  ["13_27"] = { { 31, 33 } }, ["23_37"] = { { 37, 33 } },
+}
 
 -- Yellow's picture (an ImageData) coloured: a new ImageData. Its pixels are
 -- see-through or white (the background and Pikachu alike), black lines,
@@ -192,17 +198,11 @@ function pics.colorize(o, emotion, frame, partner)
     end
     return top or (side and not (bottom and #pts > 200)), bottom
   end
-  local outside, loose, edgeOnly, direct = {}, {}, {}, {}
+  local outside, loose, direct = {}, {}, {}
   local clears = regions(function(k) return k == "clear" end)
   for _, pts in ipairs(clears) do
-    local isOpen, bottom = open(pts)
-    if isOpen then
+    if open(pts) then
       for _, i in ipairs(pts) do outside[i] = true; direct[i] = true end
-      -- (Clefairy's tail curl: a small region at a side that runs off
-      -- the bottom, not reaching the top) -Elvie
-      local top = false
-      for _, i in ipairs(pts) do if i < w then top = true end end
-      if not top and bottom and #pts < 200 then for _, i in ipairs(pts) do edgeOnly[i] = true end end
     end
   end
   -- through the light grey of hearts and bubbles too, for a small pocket
@@ -218,10 +218,17 @@ function pics.colorize(o, emotion, frame, partner)
     end
   end
   -- Pink's pictures leave their background see-through: an opaque white
-  -- reached from the edge is Clefairy (a curl at the edge), and so is a
-  -- tail curl open at a bottom corner -Elvie
+  -- reached from the edge is Clefairy (a curl at the edge), and so is her
+  -- tail where it's open at the edge -Elvie
   if clef then
-    for i in pairs(edgeOnly) do outside[i] = nil end
+    for _, xy in ipairs(frame and pics.CLEF_TAILS[frame] or {}) do
+      local seed = xy[2] * w + xy[1]
+      for _, pts in ipairs(clears) do
+        local has = false
+        for _, i in ipairs(pts) do if i == seed then has = true end end
+        if has then for _, i in ipairs(pts) do outside[i] = nil end end
+      end
+    end
     local seeThrough = 0
     for y = 0, h - 1 do for x = 0, w - 1 do
       local _, _, _, a = o:getPixel(x, y)
@@ -236,10 +243,32 @@ function pics.colorize(o, emotion, frame, partner)
     end
   end
   local P = pics.PALETTES[partner or "pikachu"] or pics.PALETTES.pikachu
-  local col = {}
+  local col, strip = {}, {}
   for i = 0, w * h - 1 do
     if kind[i] == "clear" and not outside[i] then col[i] = P.body
     elseif kind[i] == "black" then col[i] = P.line end
+  end
+  -- Pink draws Clefairy's body see-through and the white beside it (the
+  -- strip down her side) solid: a region inside the lines drawn all in
+  -- solid white stays white -Elvie
+  if clef then
+    local seeThrough = 0
+    for y = 0, h - 1 do for x = 0, w - 1 do
+      local _, _, _, a = o:getPixel(x, y)
+      if a == 0 then seeThrough = seeThrough + 1 end
+    end end
+    -- (only where the picture's background is see-through, so solid white
+    -- means something; and only a strip's worth) -Elvie
+    for _, pts in ipairs(seeThrough > 200 and clears or {}) do
+      if not outside[pts[1]] and #pts <= 60 then
+        local solid = true
+        for _, i in ipairs(pts) do
+          local _, _, _, a = o:getPixel(i % w, math.floor(i / w))
+          if a == 0 then solid = false; break end
+        end
+        if solid then for _, i in ipairs(pts) do col[i] = P.shine; strip[i] = true end end
+      end
+    end
   end
   -- an eye's shine, or a wide eye's white: a little white walled in by
   -- black -Elvie
@@ -263,7 +292,7 @@ function pics.colorize(o, emotion, frame, partner)
   local hasFlash = false
   for _, pts in ipairs(greys) do if #pts > 250 then hasFlash = true end end
   for _, pts in ipairs(greys) do
-    local hasDark, hasLight, touchesOut, touchesBody, edge = false, false, false, false, false
+    local hasDark, hasLight, touchesOut, touchesBody, edge, byStrip = false, false, false, false, false, false
     local mine = {}
     for _, i in ipairs(pts) do mine[i] = true end
     for _, i in ipairs(pts) do
@@ -273,7 +302,8 @@ function pics.colorize(o, emotion, frame, partner)
       for _, n in ipairs(near(i)) do
         if not mine[n] then
           if outside[n] then touchesOut = true end
-          if kind[n] == "clear" and not outside[n] then touchesBody = true end
+          if strip[n] then byStrip = true
+          elseif kind[n] == "clear" and not outside[n] then touchesBody = true end
         end
       end
     end
@@ -285,6 +315,8 @@ function pics.colorize(o, emotion, frame, partner)
     for _, i in ipairs(pts) do
       local light = kind[i] == "light"
       if flash and pics.FLASHES[emotion] then col[i] = light and P.flash or P.flashDot
+      -- (the grey of Clefairy's white strip stays Pink's own) -Elvie
+      elseif byStrip and not touchesBody then col[i] = nil
       elseif flash then col[i] = nil
       elseif touchesOut and not touchesBody then
         -- round the head: hearts, or sparks and bubbles -Elvie
