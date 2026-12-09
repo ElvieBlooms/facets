@@ -78,7 +78,7 @@ function fonts.imageFont(list, height, spacing)
     x = x + 1
     chars[#chars + 1] = g.ch
   end
-  local ok, font = pcall(love.graphics.newImageFont, out, table.concat(chars), spacing or 0)
+  local ok, font = pcall(love.graphics.newImageFont, out, table.concat(chars), spacing or 0, 1)
   if not ok then return nil, font end
   fonts.lastStrip = { data = out, chars = chars, segs = segs, height = height, spacing = spacing or 0 }
   if font.setFilter then font:setFilter("nearest", "nearest") end
@@ -134,7 +134,7 @@ function fonts.shadowFont(strip)
       end
     end
   end
-  local ok, font = pcall(love.graphics.newImageFont, data, table.concat(strip.chars), strip.spacing)
+  local ok, font = pcall(love.graphics.newImageFont, data, table.concat(strip.chars), strip.spacing, 1)
   if not ok then return nil end
   if font.setFilter then font:setFilter("nearest", "nearest") end
   return font
@@ -566,7 +566,11 @@ function fonts.ttfSheet(bytes, name, size)
   local G = love.graphics
   local okD, fd = pcall(love.filesystem.newFileData, bytes, name)
   if not okD then return nil end
-  local okF, font = pcall(G.newFont, fd, size, "mono")
+  -- (at a density of 1, one of its pixels to a game pixel: left to
+  -- itself, LÖVE draws it at the screen's density, 2 or 3 on Android, and
+  -- copied down into the sheet it lost whole rows and strokes, as on the
+  -- Thor -Elvie)
+  local okF, font = pcall(G.newFont, fd, size, "mono", 1)
   if not okF then return nil end
   font:setFilter("nearest", "nearest")
   local chars = {}

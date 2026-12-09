@@ -3486,6 +3486,26 @@ do
   eq(table.concat(bare, " "), "", "canvases: every one has its dpiscale")
 end
 
+-- The same for fonts: left to itself LÖVE draws a font at the screen's
+-- density, and the fan fonts lost rows on the Thor. Every newFont and
+-- newImageFont Facets makes names a density of 1 -Elvie
+do
+  local bare = {}
+  for file in lfs.dir(ROOT) do
+    if file:match("%.lua$") then
+      local n = 0
+      for line in io.lines(ROOT .. "/" .. file) do
+        n = n + 1
+        local call = line:match("(newFont%s*,.*)") or line:match("(newImageFont%s*,.*)")
+        if call and not line:match("^%s*%-%-") and not call:find(",%s*1%)%s*$") then
+          bare[#bare + 1] = file .. ":" .. n
+        end
+      end
+    end
+  end
+  eq(table.concat(bare, " "), "", "fonts: every one made at a density of 1")
+end
+
 -- FONT: fitting another font's letters to the game's rows and widths -Elvie
 do
   local F = require("mods.facets.fonts")
