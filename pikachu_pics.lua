@@ -470,7 +470,21 @@ function pics.start(mod, pink)
       if ok then img:setFilter("nearest", "nearest"); filterMark(img); return img end
       return nil
     end
-    local ok, o = pcall(love.image.newImageData, path)
+    -- through the game's own overrides first: Pink's Clefairy lives in her
+    -- mod's derived art, under Yellow's path -Elvie
+    local okA, Assets = pcall(require, "src.render.Assets")
+    local from = path
+    if okA and type(Assets) == "table" and type(Assets.resolve) == "function" then
+      local okR, r = pcall(Assets.resolve, path)
+      if okR and type(r) == "string" then from = r end
+    end
+    -- (and Pink's own copy, if the game didn't point there) -Elvie
+    if pink and from == path then
+      local rel = path:match("(pikachu/pikapic_[%d_]+%.png)$")
+      local mine = rel and "save/mod-derived/pink_presentation/" .. rel
+      if mine and love.filesystem.getInfo(mine) then from = mine end
+    end
+    local ok, o = pcall(love.image.newImageData, from)
     if not ok then return nil end
     local out = pics.colorize(o, tonumber(name:match("^(%d+)")), name, partner)
     local okI, img = pcall(ownNewImage, out)
