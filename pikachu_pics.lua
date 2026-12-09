@@ -105,6 +105,8 @@ pics.PALETTE = {
 }
 -- the emotions whose marks round the head are hearts -Elvie
 pics.HEARTS = { [10] = true, [16] = true, [19] = true, [20] = true }
+-- the emotions whose lightning flashes behind him -Elvie
+pics.FLASHES = { [14] = true, [25] = true }
 
 -- Yellow's picture (an ImageData) coloured: a new ImageData. Its pixels are
 -- see-through or white (the background and Pikachu alike), black lines,
@@ -174,9 +176,10 @@ function pics.colorize(o, emotion)
     if kind[i] == "clear" and not outside[i] then col[i] = P.body
     elseif kind[i] == "black" then col[i] = P.line end
   end
-  -- an eye's shine: a little white walled in by black -Elvie
+  -- an eye's shine, or a wide eye's white: a little white walled in by
+  -- black -Elvie
   for _, pts in ipairs(regions(function(k) return k == "clear" end)) do
-    if #pts <= 6 then
+    if #pts <= 10 then
       local mine, walled = {}, true
       for _, i in ipairs(pts) do mine[i] = true end
       for _, i in ipairs(pts) do
@@ -203,11 +206,13 @@ function pics.colorize(o, emotion)
         end
       end
     end
-    -- a flash behind him stays grey -Elvie
+    -- a big grey: the lightning's flash behind him, in the lightning's
+    -- orange, or a bucket, staying grey -Elvie
     local flash = #pts > 250 or (#pts > 80 and edge)
     for _, i in ipairs(pts) do
       local light = kind[i] == "light"
-      if flash then col[i] = nil
+      if flash and pics.FLASHES[emotion] then col[i] = light and P.spark or P.cheekDot
+      elseif flash then col[i] = nil
       elseif touchesOut and not touchesBody then
         -- round the head: hearts, or sparks and bubbles -Elvie
         if light then col[i] = pics.HEARTS[emotion] and P.heart or P.spark else col[i] = P.sparkDot end
