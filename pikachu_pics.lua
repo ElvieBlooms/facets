@@ -112,8 +112,9 @@ pics.PALETTES = {
   clefairy = {
     body = { 255, 190, 205 }, line = { 9, 9, 9 }, shine = { 255, 255, 255 },
     cheek = { 245, 110, 140 }, cheekDot = { 205, 70, 105 }, throat = { 235, 150, 175 },
-    heart = { 255, 78, 88 }, spark = { 255, 230, 90 }, sparkDot = { 255, 230, 90 },
-    flash = { 255, 230, 90 }, flashDot = { 255, 230, 90 },
+    -- (sparkles in baby blue, Pink's own colour beside the pink) -Elvie
+    heart = { 255, 78, 88 }, spark = { 150, 205, 255 }, sparkDot = { 110, 170, 235 },
+    flash = { 150, 205, 255 }, flashDot = { 110, 170, 235 },
   },
 }
 pics.PALETTE = pics.PALETTES.pikachu
