@@ -3524,9 +3524,10 @@ do
   -- COLOR on a little picture: a black ring with Pikachu's see-through
   -- inside, under open background -Elvie
   local px = {}
-  local W, H = 7, 7
+  -- (its inside bigger than an eye's white) -Elvie
+  local W, H = 9, 9
   for y = 0, H - 1 do for x = 0, W - 1 do
-    local ring = (x >= 1 and x <= 5 and (y == 1 or y == 5)) or (y >= 1 and y <= 5 and (x == 1 or x == 5))
+    local ring = (x >= 1 and x <= 7 and (y == 1 or y == 7)) or (y >= 1 and y <= 7 and (x == 1 or x == 7))
     px[y * W + x] = ring and { 0, 0, 0, 1 } or { 1, 1, 1, 0 }
   end end
   local function data(w, h, t)
@@ -3540,7 +3541,7 @@ do
   love = saved
   local _, _, _, a0 = out:getPixel(0, 0)
   eq(a0, 0, "pics: COLOR leaves the open background clear")
-  local r, g, b = out:getPixel(3, 3)
+  local r, g, b = out:getPixel(4, 4)
   eq(math.floor(g * 255 + 0.5), pics.PALETTE.body[2], "pics: COLOR makes Pikachu yellow inside his line")
   r, g, b = out:getPixel(1, 1)
   eq(math.floor(r * 255 + 0.5), pics.PALETTE.line[1], "pics: COLOR keeps the line")
