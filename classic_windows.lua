@@ -67,6 +67,14 @@ function windows.paperAt(paper, x, y, now, calls)
   return paper.fill
 end
 
+-- whether this box is Pikachu's picture box, while it's up (pictureBox is
+-- set by pikachu_pics round the picture's drawing) -Elvie
+function windows.isPictureBox(kind, tx, ty, tw, th)
+  local pb = windows.pictureBox
+  return kind ~= "dialogue" and type(pb) == "table"
+    and pb[1] == tx and pb[2] == ty and pb[3] == tw and pb[4] == th
+end
+
 -- A palette with its paper (colour 0) as fill, as a new table -Elvie
 function windows.onPaper(pal, fill)
   if type(pal) ~= "table" or type(fill) ~= "table" then return pal end
@@ -661,11 +669,16 @@ function windows.init(mod, rows)
       -- (papered: owned the same way, its letters black) -Elvie
       local papered = false
       local art0 = img -- (the art as loaded, whose inside shape is known) -Elvie
-      local lightArt = not pp and white and okF0 and type(filter0.paperArt) == "function" and filter0.paperArt(img) or nil
+      local isPicture = windows.isPictureBox(kind, tx, ty, tw, th)
+      local lightArt = not pp and white and not isPicture and okF0 and type(filter0.paperArt) == "function" and filter0.paperArt(img) or nil
       if pp and (white or already)
           and filter0.own(tx * T - hl, ty * T - ht, tw * T + hl + hr, th * T + ht + hb) then
         inside, dark = pp, true
-        img = filter0.darkArt(img, kind == "dialogue" and a.fill or nil) or img
+        -- (Pikachu's picture box keeps its frame's own white inside, up to
+        -- the picture) -Elvie
+        if not isPicture then
+          img = filter0.darkArt(img, kind == "dialogue" and a.fill or nil) or img
+        end
       elseif lightArt and filter0.own(tx * T, ty * T, tw * T, th * T, filter0.paperLight(), true, true) then
         -- (kept where it's drawn, its inside and its art, so what shows
         -- round the art is papered as before) -Elvie
@@ -717,7 +730,7 @@ function windows.init(mod, rows)
         -- kept with it, is the paper too) -Elvie
         -- (in a battle, only its shape: round its corners the battle shows,
         -- kept as it is) -Elvie
-        local mask = (not dark or battleUnder) and maskFor(art0) or nil
+        local mask = (not dark or battleUnder or isPicture) and maskFor(art0) or nil
         if mask then
           G.rectangle("fill", (tx + 1) * T - hl, (ty + 1) * T - ht, (tw - 2) * T + hl + hr, (th - 2) * T + ht + hb)
           filled[#filled + 1] = { (tx + 1) * T - hl, (ty + 1) * T - ht, (tw - 2) * T + hl + hr, (th - 2) * T + ht + hb }
@@ -728,6 +741,24 @@ function windows.init(mod, rows)
         else
           G.rectangle("fill", tx * T, ty * T, tw * T, th * T)
           filled[#filled + 1] = { tx * T, ty * T, tw * T, th * T }
+        end
+      end
+      -- Pikachu's picture box: its inside white and kept, under the frame,
+      -- so the paper doesn't show in a gap between the frame and the
+      -- picture -Elvie
+      if windows.isPictureBox(kind, tx, ty, tw, th) then
+        G.setColor(1, 1, 1, 1)
+        local okK, fk = pcall(require, "mods.facets.filter")
+        local x0, y0, w0, h0 = (tx + 1) * T, (ty + 1) * T, (tw - 2) * T, (th - 2) * T
+        G.rectangle("fill", x0, y0, w0, h0)
+        if okK and type(fk.keepRect) == "function" then fk.keepRect(x0, y0, w0, h0) end
+        -- (and the frame's own inside, under its border tiles) -Elvie
+        local m = maskFor(art0)
+        if m then
+          windows.frameCells(tx, ty, tw, th, function(i, cx, cy, dy, dx)
+            G.draw(m, quad(m, i), cx * T + dx, cy * T + dy)
+            if okK and type(fk.keepArt) == "function" then fk.keepArt(m, quad(m, i), cx * T + dx, cy * T + dy) end
+          end, ht, hb, hl, hr)
         end
       end
       G.setColor(1, 1, 1, 1)
@@ -750,7 +781,12 @@ function windows.init(mod, rows)
         end
       elseif not dark then
         if okF0 and type(filter0.disown) == "function" then filter0.disown(tx * T - hl, ty * T - ht, tw * T + hl + hr, th * T + ht + hb) end
-        if pp and not white and okF0 and type(filter0.keepRect) == "function" then
+        if isPicture then
+          -- (Pikachu's picture box: kept white, never papered) -Elvie
+          -- (all of it: the frame's own white inside its border tiles
+          -- too) -Elvie
+          if okF0 and type(filter0.keepRect) == "function" then filter0.keepRect(tx * T - hl, ty * T - ht, tw * T + hl + hr, th * T + ht + hb) end
+        elseif pp and not white and okF0 and type(filter0.keepRect) == "function" then
           -- on dark paper, a box in a pale colour of its own (PINK WOOD's
           -- PEACH) is kept whole, as drawn, black letters and all -Elvie
           filter0.keepRect(tx * T - hl, ty * T - ht, tw * T + hl + hr, th * T + ht + hb)

@@ -516,7 +516,17 @@ function pics.start(mod, pink)
     local s = set()
     -- a change of set: the game's pictures made again -Elvie
     if s ~= shown then self.pikaPicImgs = nil; shown = s end
-    if not (s and self.emote and self.emote.pikaPic) then return ownDrawUI(self, ...) end
+    -- the picture's box: white inside its frame, all the way to the
+    -- picture, so no paper shows between them -Elvie
+    local okW, windows = pcall(require, "mods.facets.classic_windows")
+    local picture = self.emote and self.emote.pikaPic and okW and type(windows) == "table"
+    if picture then windows.pictureBox = { 6, 5, 7, 7 } end
+    if not (s and self.emote and self.emote.pikaPic) then
+      local results = { pcall(ownDrawUI, self, ...) }
+      if picture then windows.pictureBox = nil end
+      if not results[1] then error(results[2], 0) end
+      return unpack(results, 2)
+    end
     local ownBox = Font.drawBox
     if s == "loulillie" then
       -- the game's 7x7 box at (6,5), round its 40x40 picture: for 48x48,
@@ -528,6 +538,7 @@ function pics.start(mod, pink)
     end
     local results = { pcall(ownDrawUI, self, ...) }
     Font.drawBox = ownBox
+    if picture then windows.pictureBox = nil end
     if okP and type(PaletteFX) == "table" and type(PaletteFX.markTrueColor) == "function" then
       if s == "loulillie" then PaletteFX.markTrueColor(52, 44, 48, 48)
       else PaletteFX.markTrueColor(56, 48, 40, 40) end
