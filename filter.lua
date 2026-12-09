@@ -1551,6 +1551,16 @@ function filter.init(mod, rows, menu)
             or p:match("/intro/cal%.png$") or p:match("/title/player%.png$") then
           return { back = false }
         end
+        -- Yellow's pictures of Pikachu when you talk to it (and a port's
+        -- own, Pink's Clefairy), from the import's pikachu folder. In a DARK
+        -- box they went dark as a box's white does. They're kept whole,
+        -- white and all, a snapshot in the box: Pikachu runs off the
+        -- bottom of his, so his white reached the edge and went with the
+        -- background's -Elvie
+        -- (not Facets' own pikachu folder: its looks for the map) -Elvie
+        if (p:match("/pikachu/[^/]+%.png$") or p:match("^pikachu/[^/]+%.png$")) and not p:match("mods/facets/") then
+          return { back = false, whole = true }
+        end
         if (p:match("^mods/") or p:match("/mods/")) and not p:match("mods/facets/") and not p:lower():match("font")
             and p:lower():match("%.png$") then
           return { back = false }
@@ -1559,7 +1569,7 @@ function filter.init(mod, rows, menu)
       end
       local function tag(img, path)
         local info = img and type(path) == "string" and picturePath(path)
-        if info then images[img] = { path = path, back = info.back } end
+        if info then images[img] = { path = path, back = info.back, whole = info.whole } end
         return img
       end
       local ownNew = G.newImage
@@ -1633,6 +1643,7 @@ function filter.init(mod, rows, menu)
         end
       end
       local function fill(img, quad)
+        if images[img] and images[img].whole then return img, img end
         local got = filled[img]
         if got == false then return nil end
         local ok, out = pcall(function()
@@ -1756,6 +1767,23 @@ function filter.init(mod, rows, menu)
         if not (quad or type(x) == "number") then return ownDraw(drawable, x, ...) end
         local img, keepImg = fill(drawable, quad)
         img = img or drawable
+        -- (a picture kept whole leaves its white see-through, for the
+        -- box's white to show: on a dark box that's the box's colour, and
+        -- Pikachu went dark with it. Its white is put under it first, and
+        -- kept with it) -Elvie
+        if images[drawable] and images[drawable].whole and type(x) == "number" then
+          local y, r, sx, sy = ...
+          if (tonumber(r) or 0) == 0 then
+            sx = tonumber(sx) or 1
+            sy = tonumber(sy) or sx
+            local w, h = drawable:getDimensions()
+            local cr, cg, cb, ca = G.getColor()
+            G.setColor(1, 1, 1, ca)
+            G.rectangle("fill", x, tonumber(y) or 0, w * sx, h * sy)
+            G.setColor(cr, cg, cb, ca)
+            if filter.keepRect then filter.keepRect(x, tonumber(y) or 0, w * sx, h * sy) end
+          end
+        end
         ownDraw(img, x, ...)
         filter.keepDraw(keepImg or img, x, ...)
       end
