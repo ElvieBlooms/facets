@@ -107,11 +107,20 @@ pics.PALETTE = {
 pics.HEARTS = { [10] = true, [16] = true, [19] = true, [20] = true }
 -- the emotions whose lightning flashes behind him -Elvie
 pics.FLASHES = { [14] = true, [25] = true }
+-- the shine in each eye, where Yellow leaves it open to the yellow round
+-- it: frame = { { x, y }, ... } -Elvie
+pics.SHINES = {
+  ["3"] = { { 12, 24 }, { 24, 24 } }, ["3_16"] = { { 12, 24 }, { 24, 24 } },
+  ["6"] = { { 10, 23 } }, ["13"] = { { 11, 23 } }, ["13_27"] = { { 10, 23 } },
+  ["14"] = { { 12, 24 }, { 25, 24 } }, ["14_28"] = { { 12, 25 }, { 25, 25 } },
+  ["22"] = { { 13, 26 }, { 26, 26 } }, ["23"] = { { 13, 24 }, { 25, 24 } },
+  ["28_9"] = { { 13, 31 }, { 24, 31 } },
+}
 
 -- Yellow's picture (an ImageData) coloured: a new ImageData. Its pixels are
 -- see-through or white (the background and Pikachu alike), black lines,
 -- and two greys -Elvie
-function pics.colorize(o, emotion)
+function pics.colorize(o, emotion, frame)
   local w, h = o:getWidth(), o:getHeight()
   local kind = {}
   for y = 0, h - 1 do
@@ -189,6 +198,9 @@ function pics.colorize(o, emotion)
       end
       if walled then for _, i in ipairs(pts) do col[i] = P.shine end end
     end
+  end
+  for _, xy in ipairs(frame and pics.SHINES[frame] or {}) do
+    if xy[1] < w and xy[2] < h then col[xy[2] * w + xy[1]] = P.shine end
   end
   -- the greys, by what they touch -Elvie
   for _, pts in ipairs(regions(function(k) return k == "light" or k == "dark" end)) do
@@ -273,7 +285,7 @@ function pics.start(mod)
     end
     local ok, o = pcall(love.image.newImageData, path)
     if not ok then return nil end
-    local out = pics.colorize(o, tonumber(name:match("^(%d+)")))
+    local out = pics.colorize(o, tonumber(name:match("^(%d+)")), name)
     local okI, img = pcall(ownNewImage, out)
     if okI then img:setFilter("nearest", "nearest"); filterMark(img); return img end
     return nil
