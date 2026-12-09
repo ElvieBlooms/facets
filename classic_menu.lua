@@ -44,7 +44,7 @@ cmenu.TOPICS = {
   { id = "pokemon", label = "POKEMON", lead = "classicMons",
     about = "Pokémon pictures, how they move and how big they stand, and the Pokémon following you.",
     keys = { "classicMons", "classicPikachuBattle", "classicClefairyBattle", "animMode", "classicSide",
-      "classicSize", "classicIcons", "classicPikachu", "classicPikaPics", "classicClefairy" } },
+      "classicSize", "classicIcons", "classicPikachu", "classicPikaPics", "classicClefairy", "classicClefPics" } },
   { id = "battle", label = "BATTLE", lead = "classicBattleBg",
     about = "What stands behind each battle, and the battle boxes.",
     keys = { "classicBattleBg", "sceneBorders", "classicSceneColours", "bgColour", "sceneTime", "classicClearHud", "classicBattleUi" } },
@@ -190,7 +190,8 @@ function cmenu.start(mod, rows)
   -- (on PEOPLE, TRAINERS' size says whose; on POKEMON, the map's
   -- partners say they're the map's) -Elvie
   local SHORT = { classicSize = "SIZE", classicTrainerSize = "TRAINER SIZE",
-    classicPikachu = "MAP PIKACHU", classicPikaPics = "PIKACHU PICS", classicClefairy = "MAP CLEFAIRY" }
+    classicPikachu = "MAP PIKACHU", classicPikaPics = "PIKACHU PICS", classicClefairy = "MAP CLEFAIRY",
+    classicClefPics = "CLEFAIRY PICS" }
   local function settingRows(list)
     local out = {}
     for _, e in ipairs(list) do

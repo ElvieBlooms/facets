@@ -8,7 +8,9 @@
 -- LOULILLIE: LouLillie's own pictures, from Pokémon Recharged Yellow,
 -- 48x48 (the game's 64x64 cut to the part she drew in), in a box made
 -- bigger to hold them. -Elvie
--- Not with Pokémon Pink's mods: there the partner is Clefairy. -Elvie
+-- With Pokémon Pink's mods the partner is Clefairy: its pictures (Pink's,
+-- from its own import) get a row of their own, GAME or COLOR, in Facets'
+-- own Clefairy colours. -Elvie
 -- --------------------------------------------------
 
 local pics = {}
@@ -16,6 +18,7 @@ local pics = {}
 pics.DIR = "assets/pikachu_pics"
 pics.GAME = "game"
 pics.CHOICES = { { "GAME", "game" }, { "COLOR", "color" }, { "LOULILLIE", "loulillie" } }
+pics.CLEF_CHOICES = { { "GAME", "game" }, { "COLOR", "color" } }
 
 -- Yellow's frames (pikapic_<name>.png) to each set's -Elvie
 pics.MAP = {
@@ -87,22 +90,33 @@ pics.MAP = {
   },
 }
 
--- The frame's name from the game's path to it: Yellow's own import only,
--- not a port's (Pink's Clefairy) -Elvie
+-- The frame's name from the game's path to it: Yellow's import or a port's
+-- (Pink's), never Facets' own Pikachu looks -Elvie
 function pics.frameOf(path)
-  if type(path) ~= "string" or path:find("mod-derived", 1, true) or path:find("mods/", 1, true) then return nil end
+  if type(path) ~= "string" or path:find("mods/facets/", 1, true) then return nil end
   return path:match("/pikachu/pikapic_([%d_]+)%.png$") or path:match("^pikachu/pikapic_([%d_]+)%.png$")
 end
 
 -- One pixel of COLOR: Yellow's line where it has one, the colourist's
 -- colour under it (alpha 1: drawn, just under 1: filled in where the
 -- outline was) -Elvie
--- oestranhomundodek's palette, 0-255 -Elvie
-pics.PALETTE = {
-  body = { 255, 217, 37 }, line = { 9, 9, 9 }, shine = { 255, 255, 255 },
-  cheek = { 255, 90, 57 }, cheekDot = { 204, 50, 0 }, throat = { 255, 146, 0 },
-  heart = { 255, 78, 88 }, spark = { 255, 146, 0 }, sparkDot = { 255, 146, 0 },
+-- The colours, 0-255: Pikachu's are oestranhomundodek's palette; Clefairy's
+-- are Facets' own, for Pokémon Pink's pictures -Elvie
+pics.PALETTES = {
+  pikachu = {
+    body = { 255, 217, 37 }, line = { 9, 9, 9 }, shine = { 255, 255, 255 },
+    cheek = { 255, 90, 57 }, cheekDot = { 204, 50, 0 }, throat = { 255, 146, 0 },
+    heart = { 255, 78, 88 }, spark = { 255, 146, 0 }, sparkDot = { 255, 146, 0 },
+    flash = { 255, 146, 0 }, flashDot = { 204, 50, 0 },
+  },
+  clefairy = {
+    body = { 255, 190, 205 }, line = { 9, 9, 9 }, shine = { 255, 255, 255 },
+    cheek = { 245, 110, 140 }, cheekDot = { 205, 70, 105 }, throat = { 235, 150, 175 },
+    heart = { 255, 78, 88 }, spark = { 255, 230, 90 }, sparkDot = { 255, 230, 90 },
+    flash = { 255, 230, 90 }, flashDot = { 255, 230, 90 },
+  },
 }
+pics.PALETTE = pics.PALETTES.pikachu
 -- the emotions whose marks round the head are hearts -Elvie
 pics.HEARTS = { [10] = true, [16] = true, [19] = true, [20] = true }
 -- the emotions whose lightning flashes behind him -Elvie
@@ -120,8 +134,10 @@ pics.SHINES = {
 -- Yellow's picture (an ImageData) coloured: a new ImageData. Its pixels are
 -- see-through or white (the background and Pikachu alike), black lines,
 -- and two greys -Elvie
-function pics.colorize(o, emotion, frame)
+-- partner: "pikachu" (Yellow) or "clefairy" (Pokémon Pink) -Elvie
+function pics.colorize(o, emotion, frame, partner)
   local w, h = o:getWidth(), o:getHeight()
+  local clef = partner == "clefairy"
   local kind = {}
   for y = 0, h - 1 do
     for x = 0, w - 1 do
@@ -164,10 +180,8 @@ function pics.colorize(o, emotion, frame)
     return list
   end
   -- the background: reached from the top, or from a side unless it's a big
-  -- region that runs off the bottom (Pikachu himself). It reaches through
-  -- the light grey of hearts and bubbles; a black line walls it off -Elvie
-  local outside = {}
-  for _, pts in ipairs(regions(function(k) return k == "clear" or k == "light" end)) do
+  -- region that runs off the bottom (Pikachu himself) -Elvie
+  local function open(pts)
     local top, side, bottom = false, false, false
     for _, i in ipairs(pts) do
       local x, y = i % w, math.floor(i / w)
@@ -175,11 +189,52 @@ function pics.colorize(o, emotion, frame)
       if x == 0 or x == w - 1 then side = true end
       if y == h - 1 then bottom = true end
     end
-    if top or (side and not (bottom and #pts > 200)) then
-      for _, i in ipairs(pts) do if kind[i] == "clear" then outside[i] = true end end
+    return top or (side and not (bottom and #pts > 200)), bottom
+  end
+  local outside, loose, edgeOnly, direct = {}, {}, {}, {}
+  local clears = regions(function(k) return k == "clear" end)
+  for _, pts in ipairs(clears) do
+    local isOpen, bottom = open(pts)
+    if isOpen then
+      for _, i in ipairs(pts) do outside[i] = true; direct[i] = true end
+      -- (Clefairy's tail curl: a small region at a side that runs off
+      -- the bottom, not reaching the top) -Elvie
+      local top = false
+      for _, i in ipairs(pts) do if i < w then top = true end end
+      if not top and bottom and #pts < 200 then for _, i in ipairs(pts) do edgeOnly[i] = true end end
     end
   end
-  local P = pics.PALETTE
+  -- through the light grey of hearts and bubbles too, for a small pocket
+  -- they wall off; never for what runs off the bottom (a bubble on
+  -- Clefairy's head) -Elvie
+  for _, pts in ipairs(regions(function(k) return k == "clear" or k == "light" end)) do
+    if open(pts) then for _, i in ipairs(pts) do loose[i] = true end end
+  end
+  for _, pts in ipairs(clears) do
+    local _, bottom = open(pts)
+    if not outside[pts[1]] and loose[pts[1]] and #pts < 200 and not bottom then
+      for _, i in ipairs(pts) do outside[i] = true end
+    end
+  end
+  -- Pink's pictures leave their background see-through: an opaque white
+  -- reached from the edge is Clefairy (a curl at the edge), and so is a
+  -- tail curl open at a bottom corner -Elvie
+  if clef then
+    for i in pairs(edgeOnly) do outside[i] = nil end
+    local seeThrough = 0
+    for y = 0, h - 1 do for x = 0, w - 1 do
+      local _, _, _, a = o:getPixel(x, y)
+      if a == 0 then seeThrough = seeThrough + 1 end
+    end end
+    if seeThrough > 200 then
+      for i in pairs(outside) do
+        local _, _, _, a = o:getPixel(i % w, math.floor(i / w))
+        -- (not a bubble's white inside, walled off by its grey) -Elvie
+        if a > 0 and direct[i] then outside[i] = nil end
+      end
+    end
+  end
+  local P = pics.PALETTES[partner or "pikachu"] or pics.PALETTES.pikachu
   local col = {}
   for i = 0, w * h - 1 do
     if kind[i] == "clear" and not outside[i] then col[i] = P.body
@@ -199,11 +254,14 @@ function pics.colorize(o, emotion, frame)
       if walled then for _, i in ipairs(pts) do col[i] = P.shine end end
     end
   end
-  for _, xy in ipairs(frame and pics.SHINES[frame] or {}) do
+  for _, xy in ipairs((not clef and frame and pics.SHINES[frame]) or {}) do
     if xy[1] < w and xy[2] < h then col[xy[2] * w + xy[1]] = P.shine end
   end
   -- the greys, by what they touch -Elvie
-  for _, pts in ipairs(regions(function(k) return k == "light" or k == "dark" end)) do
+  local greys = regions(function(k) return k == "light" or k == "dark" end)
+  local hasFlash = false
+  for _, pts in ipairs(greys) do if #pts > 250 then hasFlash = true end end
+  for _, pts in ipairs(greys) do
     local hasDark, hasLight, touchesOut, touchesBody, edge = false, false, false, false, false
     local mine = {}
     for _, i in ipairs(pts) do mine[i] = true end
@@ -221,9 +279,11 @@ function pics.colorize(o, emotion, frame)
     -- a big grey: the lightning's flash behind him, in the lightning's
     -- orange, or a bucket, staying grey -Elvie
     local flash = #pts > 250 or (#pts > 80 and edge)
+      -- (a strip of the flash cut off by the partner, at the edge) -Elvie
+      or (hasFlash and pics.FLASHES[emotion] and edge)
     for _, i in ipairs(pts) do
       local light = kind[i] == "light"
-      if flash and pics.FLASHES[emotion] then col[i] = light and P.spark or P.cheekDot
+      if flash and pics.FLASHES[emotion] then col[i] = light and P.flash or P.flashDot
       elseif flash then col[i] = nil
       elseif touchesOut and not touchesBody then
         -- round the head: hearts, or sparks and bubbles -Elvie
@@ -250,23 +310,30 @@ function pics.colorize(o, emotion, frame)
   return out
 end
 
-function pics.rows(mod, rows)
-  rows[#rows + 1] = { key = "classicPikaPics", type = "choice", label = "  PICTURES", choices = pics.CHOICES,
-    default = pics.GAME }
+function pics.rows(mod, rows, pink)
+  if pink then
+    rows[#rows + 1] = { key = "classicClefPics", type = "choice", label = "  PICTURES", choices = pics.CLEF_CHOICES,
+      default = pics.GAME }
+  else
+    rows[#rows + 1] = { key = "classicPikaPics", type = "choice", label = "  PICTURES", choices = pics.CHOICES,
+      default = pics.GAME }
+  end
 end
 
 function pics.init(mod, rows)
   local classic = require("mods.facets.classic_npcs")
-  if not (classic.yellow and classic.yellow()) or (classic.pink and classic.pink(mod)) then return nil end
-  pics.rows(mod, rows)
-  return function() pics.start(mod) end
+  if not (classic.yellow and classic.yellow()) then return nil end
+  local pink = classic.pink and classic.pink(mod) and true or false
+  pics.rows(mod, rows, pink)
+  return function() pics.start(mod, pink) end
 end
 
-function pics.start(mod)
+function pics.start(mod, pink)
+  local partner = pink and "clefairy" or "pikachu"
   local G = love.graphics
   local function set()
-    local v = mod.options:get("classicPikaPics")
-    if v == "color" or v == "loulillie" then return v end
+    local v = mod.options:get(pink and "classicClefPics" or "classicPikaPics")
+    if v == "color" or (v == "loulillie" and not pink) then return v end
     return nil
   end
   local function filterMark(img)
@@ -285,7 +352,7 @@ function pics.start(mod)
     end
     local ok, o = pcall(love.image.newImageData, path)
     if not ok then return nil end
-    local out = pics.colorize(o, tonumber(name:match("^(%d+)")), name)
+    local out = pics.colorize(o, tonumber(name:match("^(%d+)")), name, partner)
     local okI, img = pcall(ownNewImage, out)
     if okI then img:setFilter("nearest", "nearest"); filterMark(img); return img end
     return nil

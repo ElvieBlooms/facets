@@ -3511,7 +3511,7 @@ do
   package.loaded["mods.facets.pikachu_pics"] = nil
   local pics = dofile(ROOT .. "/pikachu_pics.lua")
   eq(pics.frameOf("assets/generated/pikachu/pikapic_10_23.png"), "10_23", "pics: Yellow's frame from its path")
-  eq(pics.frameOf("save/mod-derived/pink_presentation/pikachu/pikapic_1.png"), nil, "pics: not a port's (Pink's Clefairy)")
+  eq(pics.frameOf("save/mod-derived/pink_presentation/pikachu/pikapic_1.png"), "1", "pics: a port's too (Pink's Clefairy)")
   eq(pics.frameOf("mods/facets/assets/pikachu/red.png"), nil, "pics: not Facets' own Pikachu looks")
   local n, files = 0, true
   for k, v in pairs(pics.MAP.loulillie) do

@@ -96,6 +96,13 @@ help.TEXT = {
       loulillie = "LouLillie's pictures, from Pokémon Recharged Yellow, in a bigger box.",
     },
   },
+  classicClefPics = {
+    about = "The pictures of your Clefairy when you talk to it, with Pokémon Pink's mods.",
+    choices = {
+      game = "Pokémon Pink's own pictures.",
+      color = "Pink's own, coloured by Facets.",
+    },
+  },
   classicClefairy = {
     about = "Your Clefairy, following you on the map, with Pokémon Pink's mods.",
     choices = {
