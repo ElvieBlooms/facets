@@ -958,9 +958,54 @@ function scenes.init(mod, rows)
           return mod.options:get("classicBattleBg") ~= GAME
             and self._facetsScene and not require("mods.facets.omni").on(mod, self.game)
         end
+        -- A hit shakes the whole picture (the foe's name on the top row was
+        -- pushed off the top of the screen, cut, on the Thor). Without
+        -- their boxes the letters float over the scene, so while the
+        -- scene's rows are moved, they're held back and put down still,
+        -- after it, where they'd be with nothing moving -Elvie
+        local held -- { bgp = byte } while an animation draws the scene -Elvie
+        local function moving(bg)
+          if type(bg) ~= "table" or bg.lcdc == "BGP" then return false end
+          local function signed(v) v = (tonumber(v) or 0) % 256; return v < 0x80 and v or v - 256 end
+          return signed(bg.scx) ~= 0 or signed(bg.scy) ~= 0 or bg.lcdc == "SCX" or bg.lcdc == "SCY"
+        end
+        local okV, AnimView = pcall(require, "src.ui.gen2.BattleAnimView")
+        local okP, GbcPalette = pcall(require, "src.render.GbcPalette")
+        if okV and type(AnimView) == "table" and type(AnimView.present) == "function" and okP then
+          local present = AnimView.present
+          AnimView.present = function(view, runner, ...)
+            local bg = type(runner) == "table" and runner.bg
+            if held or not moving(bg) then return present(view, runner, ...) end
+            local mine = { list = {} }
+            -- (the palette the scene is drawn in, the letters' too) -Elvie
+            if bg.bgp ~= GbcPalette.BGP_IDENTITY and GbcPalette.available and GbcPalette.available() then mine.bgp = bg.bgp end
+            held = mine
+            local results = { pcall(present, view, runner, ...) }
+            held = nil
+            if not results[1] then error(results[2], 0) end
+            if #mine.list > 0 then
+              local before = mine.bgp and GbcPalette.setBgp(mine.bgp)
+              for _, put in ipairs(mine.list) do pcall(put) end
+              if mine.bgp then GbcPalette.setBgp(before) end
+            end
+            return unpack(results, 2)
+          end
+        end
         local function cleared(own, part)
-          return function(self, ...)
+          local draw
+          draw = function(self, ...)
             if not clearOn(self, part) then return own(self, ...) end
+            if held then
+              local args, n = { ... }, select("#", ...)
+              local list = held.list
+              list[#list + 1] = function()
+                local was = held
+                held = nil
+                draw(self, unpack(args, 1, n))
+                held = was
+              end
+              return
+            end
             -- ALL's text boxes and menus: drawn without their boxes -Elvie
             local kept
             if part == "text" then
@@ -992,6 +1037,7 @@ function scenes.init(mod, rows)
             G.draw(c, -MX, -MY, 0, kx, ky)
             G.pop()
           end
+          return draw
         end
         BattleState.drawEnemyHud = cleared(BattleState.drawEnemyHud, "hud")
         BattleState.drawPlayerHud = cleared(BattleState.drawPlayerHud, "hud")
