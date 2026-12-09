@@ -3513,27 +3513,37 @@ do
   eq(pics.frameOf("assets/generated/pikachu/pikapic_10_23.png"), "10_23", "pics: Yellow's frame from its path")
   eq(pics.frameOf("save/mod-derived/pink_presentation/pikachu/pikapic_1.png"), nil, "pics: not a port's (Pink's Clefairy)")
   eq(pics.frameOf("mods/facets/assets/pikachu/red.png"), nil, "pics: not Facets' own Pikachu looks")
-  local n, keys = 0, {}
-  for k in pairs(pics.MAP.color) do n = n + 1; keys[k] = true end
-  eq(n, 63, "pics: every one of Yellow's 63 frames has its colours")
-  local same, files = true, true
+  local n, files = 0, true
   for k, v in pairs(pics.MAP.loulillie) do
-    if not keys[k] then same = false end
+    n = n + 1
     local f = io.open(ROOT .. "/assets/pikachu_pics/loulillie/" .. v .. ".png", "rb")
     if f then f:close() else files = false end
   end
-  check(same, "pics: LOULILLIE has a picture for the same frames")
+  eq(n, 63, "pics: LOULILLIE has a picture for each of Yellow's 63 frames")
   check(files, "pics: every LOULILLIE picture it names is there")
-  -- a line stays Yellow's; its see-through Pikachu takes the colour; the
-  -- open background stays clear -Elvie
-  local r, g, b, a = pics.mix({ 0, 0, 0, 1 }, { 1, 0.85, 0.15, 254 / 255 }, false, true)
-  eq(r + g + b, 0, "pics: Yellow's line kept")
-  r, g, b, a = pics.mix({ 1, 1, 1, 0 }, { 1, 0.85, 0.15, 1 }, false, true)
-  eq(a, 1, "pics: Pikachu's see-through white coloured")
-  r, g, b, a = pics.mix({ 1, 1, 1, 0 }, { 1, 0.4, 0.3, 1 }, false, false)
-  eq(a, 0, "pics: the open background stays clear on a frame of its own")
-  r, g, b, a = pics.mix({ 1 / 3, 1 / 3, 1 / 3, 1 }, { 1, 0.85, 0.15, 1 }, false, true)
-  eq(r, 1 / 3, "pics: a bucket's dark grey stays on a frame of its own")
+  -- COLOR on a little picture: a black ring with Pikachu's see-through
+  -- inside, under open background -Elvie
+  local px = {}
+  local W, H = 7, 7
+  for y = 0, H - 1 do for x = 0, W - 1 do
+    local ring = (x >= 1 and x <= 5 and (y == 1 or y == 5)) or (y >= 1 and y <= 5 and (x == 1 or x == 5))
+    px[y * W + x] = ring and { 0, 0, 0, 1 } or { 1, 1, 1, 0 }
+  end end
+  local function data(w, h, t)
+    return { getWidth = function() return w end, getHeight = function() return h end,
+      getPixel = function(_, x, y) local p = t[y * w + x] or { 0, 0, 0, 0 }; return p[1], p[2], p[3], p[4] end,
+      setPixel = function(_, x, y, r, g, b, a) t[y * w + x] = { r, g, b, a } end }
+  end
+  local saved = love
+  love = { image = { newImageData = function(w, h) return data(w, h, {}) end } }
+  local out = pics.colorize(data(W, H, px), 1)
+  love = saved
+  local _, _, _, a0 = out:getPixel(0, 0)
+  eq(a0, 0, "pics: COLOR leaves the open background clear")
+  local r, g, b = out:getPixel(3, 3)
+  eq(math.floor(g * 255 + 0.5), pics.PALETTE.body[2], "pics: COLOR makes Pikachu yellow inside his line")
+  r, g, b = out:getPixel(1, 1)
+  eq(math.floor(r * 255 + 0.5), pics.PALETTE.line[1], "pics: COLOR keeps the line")
 end
 
 -- FONT: fitting another font's letters to the game's rows and widths -Elvie

@@ -92,7 +92,7 @@ help.TEXT = {
     about = "The pictures of your Pikachu when you talk to it, in Yellow.",
     choices = {
       game = "Yellow's own pictures.",
-      color = "oestranhomundodek's colouring, over Yellow's own lines from your import.",
+      color = "Yellow's own, coloured in oestranhomundodek's palette.",
       loulillie = "LouLillie's pictures, from Pokémon Recharged Yellow, in a bigger box.",
     },
   },

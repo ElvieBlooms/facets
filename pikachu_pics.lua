@@ -1,12 +1,10 @@
 -- Your Pikachu's pictures in Yellow, when you talk to it: in colour, or
 -- LouLillie's. -Elvie
 --
--- COLOR: oestranhomundodek's colouring of Yellow's own pictures. Only the
--- colour comes with Facets (atlas.png, the outlines taken out); the lines
--- are Yellow's, from the player's own import, put over it while you play,
--- so nothing of the game's own art is in Facets. A frame the colouring
--- has no picture of keeps Yellow's lines over the colours of its nearest,
--- so its blink or its mouth still moves. -Elvie
+-- COLOR: Yellow's own pictures, from the player's own import, coloured
+-- while you play by the rules below, in oestranhomundodek's palette (after
+-- their colouring of these pictures). No picture comes with Facets, only
+-- the colours, and every frame is coloured, so every blink still moves. -Elvie
 -- LOULILLIE: LouLillie's own pictures, from Pokémon Recharged Yellow,
 -- 48x48 (the game's 64x64 cut to the part she drew in), in a box made
 -- bigger to hold them. -Elvie
@@ -21,72 +19,7 @@ pics.CHOICES = { { "GAME", "game" }, { "COLOR", "color" }, { "LOULILLIE", "louli
 
 -- Yellow's frames (pikapic_<name>.png) to each set's -Elvie
 pics.MAP = {
-  -- Yellow frame = { tile in atlas.png, matches it exactly } -Elvie
-  color = {
-    ["1"] = { 0, true },
-    ["1_14"] = { 0, false },
-    ["2"] = { 1, false },
-    ["2_15"] = { 1, true },
-    ["3"] = { 2, false },
-    ["3_16"] = { 2, true },
-    ["4"] = { 3, true },
-    ["4_17"] = { 4, false },
-    ["5"] = { 5, false },
-    ["5_18"] = { 5, true },
-    ["6"] = { 6, false },
-    ["6_19"] = { 6, true },
-    ["7"] = { 7, false },
-    ["7_20"] = { 8, true },
-    ["8"] = { 9, true },
-    ["8_21"] = { 9, false },
-    ["9"] = { 10, true },
-    ["9_22"] = { 10, false },
-    ["10"] = { 11, false },
-    ["10_23"] = { 12, true },
-    ["10_24"] = { 13, false },
-    ["11"] = { 14, true },
-    ["11_25"] = { 15, false },
-    ["12"] = { 16, false },
-    ["12_26"] = { 17, true },
-    ["13"] = { 6, false },
-    ["13_27"] = { 6, false },
-    ["14"] = { 18, true },
-    ["14_28"] = { 19, true },
-    ["15"] = { 3, false },
-    ["15_29"] = { 20, true },
-    ["16"] = { 21, true },
-    ["16_30"] = { 16, true },
-    ["17"] = { 13, true },
-    ["17_31"] = { 22, true },
-    ["18"] = { 23, false },
-    ["18_32"] = { 1, false },
-    ["19"] = { 24, true },
-    ["19_33"] = { 12, true },
-    ["20"] = { 25, true },
-    ["20_34"] = { 12, true },
-    ["21"] = { 26, true },
-    ["21_9"] = { 13, false },
-    ["21_10"] = { 13, false },
-    ["21_11"] = { 13, false },
-    ["21_12"] = { 27, false },
-    ["22"] = { 28, true },
-    ["22_36"] = { 29, false },
-    ["23"] = { 30, false },
-    ["23_37"] = { 31, false },
-    ["24"] = { 13, false },
-    ["24_38"] = { 32, true },
-    ["25"] = { 30, true },
-    ["25_9"] = { 33, false },
-    ["25_10"] = { 34, false },
-    ["26"] = { 14, true },
-    ["26_9"] = { 15, false },
-    ["26_10"] = { 14, false },
-    ["26_11"] = { 35, false },
-    ["27"] = { 36, true },
-    ["27_9"] = { 37, false },
-    ["28"] = { 38, true },
-    ["28_9"] = { 13, false },
-  },
+  -- LOULILLIE: Yellow's frame to her emotion and frame (picked by eye) -Elvie
   loulillie = {
     ["1"] = "04_0",
     ["1_14"] = "04_1",
@@ -164,51 +97,138 @@ end
 -- One pixel of COLOR: Yellow's line where it has one, the colourist's
 -- colour under it (alpha 1: drawn, just under 1: filled in where the
 -- outline was) -Elvie
--- inside: false where Yellow's see-through is the open background (reached
--- from the top or the sides without crossing a line), not Pikachu -Elvie
-function pics.mix(o, a, exact, inside)
-  local or_, og, ob, oa = o[1], o[2], o[3], o[4]
-  local ar, ag, ab, aa = a[1], a[2], a[3], a[4]
-  local drawn = aa > 0.999
-  -- see-through in Yellow's own: its background, and Pikachu's white -Elvie
-  if oa == 0 then
-    if aa > 0 and (exact or inside) then return ar, ag, ab, 1 end
-    return 0, 0, 0, 0
-  end
-  if or_ + og + ob < 0.25 then
-    -- a line: the colourist's own colour for it if they gave it one -Elvie
-    if exact and drawn then return ar, ag, ab, 1 end
-    return or_, og, ob, oa
-  end
-  -- Yellow's dark grey (a bucket, a shadow) stays, unless the colourist
-  -- coloured this very frame or it's a cheek's dots -Elvie
-  local cheek = ar > 0.8 and ag < 0.5
-  if not exact and or_ < 0.5 and not cheek then return or_, og, ob, oa end
-  if aa > 0 then return ar, ag, ab, 1 end
-  return or_, og, ob, oa
-end
+-- oestranhomundodek's palette, 0-255 -Elvie
+pics.PALETTE = {
+  body = { 255, 217, 37 }, line = { 9, 9, 9 }, shine = { 255, 255, 255 },
+  cheek = { 255, 90, 57 }, cheekDot = { 204, 50, 0 }, throat = { 255, 146, 0 },
+  heart = { 255, 78, 88 }, spark = { 255, 146, 0 }, sparkDot = { 255, 146, 0 },
+}
+-- the emotions whose marks round the head are hearts -Elvie
+pics.HEARTS = { [10] = true, [16] = true, [19] = true, [20] = true }
 
--- Which of a 40x40 picture's see-through pixels are open background: those
--- reached from the top and the sides (Pikachu runs off the bottom) -Elvie
-function pics.outside(o)
+-- Yellow's picture (an ImageData) coloured: a new ImageData. Its pixels are
+-- see-through or white (the background and Pikachu alike), black lines,
+-- and two greys -Elvie
+function pics.colorize(o, emotion)
   local w, h = o:getWidth(), o:getHeight()
-  local out, stack = {}, {}
-  local function clear(x, y)
-    local _, _, _, a = o:getPixel(x, y)
-    return a == 0
-  end
-  local function push(x, y)
-    local k = y * w + x
-    if x >= 0 and y >= 0 and x < w and y < h and not out[k] and clear(x, y) then
-      out[k] = true; stack[#stack + 1] = k
+  local kind = {}
+  for y = 0, h - 1 do
+    for x = 0, w - 1 do
+      local r, g, b, a = o:getPixel(x, y)
+      local lum = (r + g + b) / 3 * 255
+      local k
+      if a == 0 or lum >= 230 then k = "clear"
+      elseif lum < 40 then k = "black"
+      elseif lum < 128 then k = "dark"
+      else k = "light" end
+      kind[y * w + x] = k
     end
   end
-  for x = 0, w - 1 do push(x, 0) end
-  for y = 0, h - 1 do push(0, y); push(w - 1, y) end
-  while #stack > 0 do
-    local k = table.remove(stack)
-    local x, y = k % w, math.floor(k / w)
-    push(x + 1, y); push(x - 1, y); push(x, y + 1); push(x, y - 1)
+  local function near(i)
+    local x, y = i % w, math.floor(i / w)
+    local out = {}
+    if x > 0 then out[#out + 1] = i - 1 end
+    if x < w - 1 then out[#out + 1] = i + 1 end
+    if y > 0 then out[#out + 1] = i - w end
+    if y < h - 1 then out[#out + 1] = i + w end
+    return out
+  end
+  -- the regions of pixels that pass(kind) -Elvie
+  local function regions(pass)
+    local seen, list = {}, {}
+    for i = 0, w * h - 1 do
+      if not seen[i] and pass(kind[i]) then
+        local pts, stack = {}, { i }
+        seen[i] = true
+        while #stack > 0 do
+          local j = table.remove(stack)
+          pts[#pts + 1] = j
+          for _, n in ipairs(near(j)) do
+            if not seen[n] and pass(kind[n]) then seen[n] = true; stack[#stack + 1] = n end
+          end
+        end
+        list[#list + 1] = pts
+      end
+    end
+    return list
+  end
+  -- the background: reached from the top, or from a side unless it's a big
+  -- region that runs off the bottom (Pikachu himself). It reaches through
+  -- the light grey of hearts and bubbles; a black line walls it off -Elvie
+  local outside = {}
+  for _, pts in ipairs(regions(function(k) return k == "clear" or k == "light" end)) do
+    local top, side, bottom = false, false, false
+    for _, i in ipairs(pts) do
+      local x, y = i % w, math.floor(i / w)
+      if y == 0 then top = true end
+      if x == 0 or x == w - 1 then side = true end
+      if y == h - 1 then bottom = true end
+    end
+    if top or (side and not (bottom and #pts > 200)) then
+      for _, i in ipairs(pts) do if kind[i] == "clear" then outside[i] = true end end
+    end
+  end
+  local P = pics.PALETTE
+  local col = {}
+  for i = 0, w * h - 1 do
+    if kind[i] == "clear" and not outside[i] then col[i] = P.body
+    elseif kind[i] == "black" then col[i] = P.line end
+  end
+  -- an eye's shine: a little white walled in by black -Elvie
+  for _, pts in ipairs(regions(function(k) return k == "clear" end)) do
+    if #pts <= 6 then
+      local mine, walled = {}, true
+      for _, i in ipairs(pts) do mine[i] = true end
+      for _, i in ipairs(pts) do
+        for _, n in ipairs(near(i)) do
+          if not mine[n] and kind[n] ~= "black" then walled = false end
+        end
+      end
+      if walled then for _, i in ipairs(pts) do col[i] = P.shine end end
+    end
+  end
+  -- the greys, by what they touch -Elvie
+  for _, pts in ipairs(regions(function(k) return k == "light" or k == "dark" end)) do
+    local hasDark, hasLight, touchesOut, touchesBody, edge = false, false, false, false, false
+    local mine = {}
+    for _, i in ipairs(pts) do mine[i] = true end
+    for _, i in ipairs(pts) do
+      if kind[i] == "dark" then hasDark = true else hasLight = true end
+      local x, y = i % w, math.floor(i / w)
+      if y == 0 or x == 0 or x == w - 1 then edge = true end
+      for _, n in ipairs(near(i)) do
+        if not mine[n] then
+          if outside[n] then touchesOut = true end
+          if kind[n] == "clear" and not outside[n] then touchesBody = true end
+        end
+      end
+    end
+    -- a flash behind him stays grey -Elvie
+    local flash = #pts > 250 or (#pts > 80 and edge)
+    for _, i in ipairs(pts) do
+      local light = kind[i] == "light"
+      if flash then col[i] = nil
+      elseif touchesOut and not touchesBody then
+        -- round the head: hearts, or sparks and bubbles -Elvie
+        if light then col[i] = pics.HEARTS[emotion] and P.heart or P.spark else col[i] = P.sparkDot end
+      elseif hasDark and hasLight then
+        col[i] = light and P.cheek or P.cheekDot
+      elseif light then col[i] = P.throat
+      else col[i] = nil end
+    end
+  end
+  local out = love.image.newImageData(w, h)
+  for i = 0, w * h - 1 do
+    local x, y = i % w, math.floor(i / w)
+    local c = col[i]
+    if c then
+      out:setPixel(x, y, c[1] / 255, c[2] / 255, c[3] / 255, 1)
+    elseif kind[i] == "dark" or kind[i] == "light" then
+      -- a bucket, a mouth, a flash: Yellow's own grey -Elvie
+      out:setPixel(x, y, o:getPixel(x, y))
+    else
+      out:setPixel(x, y, 0, 0, 0, 0)
+    end
   end
   return out
 end
@@ -232,43 +252,23 @@ function pics.start(mod)
     if v == "color" or v == "loulillie" then return v end
     return nil
   end
-  local atlas
-  local function atlasData()
-    if atlas == nil then
-      local ok, data = pcall(love.image.newImageData, mod.assets:path(pics.DIR .. "/color/atlas.png"))
-      atlas = ok and data or false
-      if not ok then mod.log:warn("PICTURES: the colours couldn't be read: %s", tostring(data)) end
-    end
-    return atlas or nil
-  end
   local function filterMark(img)
     local okF, filter = pcall(require, "mods.facets.filter")
     if okF and type(filter) == "table" and type(filter.markPicture) == "function" then filter.markPicture(img) end
   end
   local function made(path, s, ownNewImage)
     local name = pics.frameOf(path)
-    local pick = name and pics.MAP[s] and pics.MAP[s][name]
-    if not pick then return nil end
+    if not name then return nil end
     if s == "loulillie" then
+      local pick = pics.MAP.loulillie[name]
+      if not pick then return nil end
       local ok, img = pcall(ownNewImage, mod.assets:path(pics.DIR .. "/loulillie/" .. pick .. ".png"))
       if ok then img:setFilter("nearest", "nearest"); filterMark(img); return img end
       return nil
     end
-    local a = atlasData()
     local ok, o = pcall(love.image.newImageData, path)
-    if not (a and ok) then return nil end
-    local tile, exact = pick[1], pick[2]
-    local per = math.floor(a:getWidth() / 40)
-    local tx, ty = (tile % per) * 40, math.floor(tile / per) * 40
-    local out = love.image.newImageData(40, 40)
-    local open = pics.outside(o)
-    for y = 0, 39 do
-      for x = 0, 39 do
-        local ox, oy = math.min(x, o:getWidth() - 1), math.min(y, o:getHeight() - 1)
-        out:setPixel(x, y, pics.mix({ o:getPixel(ox, oy) }, { a:getPixel(tx + x, ty + y) }, exact,
-          not open[oy * o:getWidth() + ox]))
-      end
-    end
+    if not ok then return nil end
+    local out = pics.colorize(o, tonumber(name:match("^(%d+)")))
     local okI, img = pcall(ownNewImage, out)
     if okI then img:setFilter("nearest", "nearest"); filterMark(img); return img end
     return nil
