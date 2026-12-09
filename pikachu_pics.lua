@@ -8,7 +8,8 @@
 -- has no picture of keeps Yellow's lines over the colours of its nearest,
 -- so its blink or its mouth still moves. -Elvie
 -- LOULILLIE: LouLillie's own pictures, from Pokémon Recharged Yellow,
--- 64x64, in a box made bigger to hold them. -Elvie
+-- 48x48 (the game's 64x64 cut to the part she drew in), in a box made
+-- bigger to hold them. -Elvie
 -- Not with Pokémon Pink's mods: there the partner is Clefairy. -Elvie
 -- --------------------------------------------------
 
@@ -300,17 +301,17 @@ function pics.start(mod)
     if not (s and self.emote and self.emote.pikaPic) then return ownDrawUI(self, ...) end
     local ownBox = Font.drawBox
     if s == "loulillie" then
-      -- the game's 7x7 box at (6,5), round its 40x40 picture: for 64x64,
-      -- 10x10, round the same middle -Elvie
+      -- the game's 7x7 box at (6,5), round its 40x40 picture: for 48x48,
+      -- 8x8, round the same middle -Elvie
       Font.drawBox = function(tx, ty, tw, th, ...)
-        if tx == 6 and ty == 5 and tw == 7 and th == 7 then return ownBox(4.5, 3.5, 10, 10, ...) end
+        if tx == 6 and ty == 5 and tw == 7 and th == 7 then return ownBox(5.5, 4.5, 8, 8, ...) end
         return ownBox(tx, ty, tw, th, ...)
       end
     end
     local results = { pcall(ownDrawUI, self, ...) }
     Font.drawBox = ownBox
     if okP and type(PaletteFX) == "table" and type(PaletteFX.markTrueColor) == "function" then
-      if s == "loulillie" then PaletteFX.markTrueColor(44, 36, 64, 64)
+      if s == "loulillie" then PaletteFX.markTrueColor(52, 44, 48, 48)
       else PaletteFX.markTrueColor(56, 48, 40, 40) end
     end
     if not results[1] then error(results[2], 0) end
