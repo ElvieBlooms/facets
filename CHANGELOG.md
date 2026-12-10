@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.6
+
+- **PRESS START, M5X7 and MONOGRAM on FireRed to Emerald:** coloured words with a pale letter over a red shadow (the values on the PRISM screen and in OPTION) read red now, with a pale shadow, as the game's own letters do. On the thin fonts, the pale colour used to win and the red was left in specks round the letters.
+
 ## 1.3.5
 
 - **FONT**, every game (GAME by default). The letters in another look, for all text: talk, menus and battles.

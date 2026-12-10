@@ -85,6 +85,23 @@ function fonts.imageFont(list, height, spacing)
   return font
 end
 
+-- A coloured letter with a darker shadow (the option values' light red
+-- over red): on the game's own letters the shadow runs right, down and
+-- between, so the dark colour is what you read. Ours has one pixel of
+-- shadow, so the pale colour won and the dark one was left in specks; the
+-- two swap, the letter dark and its shadow pale. White letters (battle,
+-- the party) keep theirs -Elvie
+local function luma(c) return 0.299 * (c[1] or 0) + 0.587 * (c[2] or 0) + 0.114 * (c[3] or 0) end
+function fonts.letterColours(fg, shadow)
+  if type(fg) ~= "table" or type(shadow) ~= "table" then return fg, shadow end
+  if (shadow[4] or 1) <= 0 or (fg[4] or 1) <= 0 then return fg, shadow end
+  local hi = math.max(fg[1] or 0, fg[2] or 0, fg[3] or 0)
+  local lo = math.min(fg[1] or 0, fg[2] or 0, fg[3] or 0)
+  if hi - lo < 0.15 then return fg, shadow end
+  if luma(shadow) + 0.1 < luma(fg) then return shadow, fg end
+  return fg, shadow
+end
+
 -- The shadow for a font made by imageFont (its strip, fonts.lastStrip):
 -- each letter's own pixels, less those that would land, a pixel right and
 -- down, inside the letter's own hole or between its strokes. FireRed's letters are thin and
@@ -936,6 +953,7 @@ function fonts.init3(mod, rows, menu)
         local G = love.graphics
         local previous = G.getFont()
         local ty = y + f.yOffset
+        fg, shadow = fonts.letterColours(fg, shadow)
         if shadow and (not shadow[4] or shadow[4] > 0) then
           G.setFont(f.shadowFont)
           setColor(shadow)

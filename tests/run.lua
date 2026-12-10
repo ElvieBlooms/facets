@@ -3550,6 +3550,15 @@ end
 -- FONT: fitting another font's letters to the game's rows and widths -Elvie
 do
   local F = require("mods.facets.fonts")
+  -- coloured letters: pale over dark swaps, dark over pale and white stay -Elvie
+  local red, pale = { 0.9, 0.03, 0.03, 1 }, { 1, 0.74, 0.45, 1 }
+  local a, b = F.letterColours(pale, red)
+  eq(a, red, "fonts: an option value's pale letter over red reads red")
+  eq(b, pale, "fonts: and its shadow pale")
+  a = F.letterColours(red, pale)
+  eq(a, red, "fonts: red text keeps its red letter")
+  a = F.letterColours({ 1, 1, 1, 1 }, { 0.38, 0.38, 0.38, 1 })
+  eq(a[1], 1, "fonts: white letters keep their dark shadow")
   local function fake(rows)
     return { getPixel = function(_, x, y)
       local r = rows[y + 1]
