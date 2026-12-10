@@ -528,6 +528,10 @@ function fonts.gen3From(sheet, widths)
   for ch, at in pairs(sheet.byChar) do
     -- (written as a capital, a small letter takes the capital's width) -Elvie
     local adv = fonts.gbaWidth((sheet.caps and ch:match("^%l$")) and ch:upper() or ch, widths)
+    -- (and never narrower than its own: KENNEY BLOCKS' M and W, a pixel
+    -- or two wider than FireRed's, lost a column of their pattern and
+    -- read as N and V. The rest are FireRed's width already) -Elvie
+    if adv and sheet.caps and sheet.adv and sheet.adv[ch] and sheet.adv[ch] > adv then adv = sheet.adv[ch] end
     if adv and adv > 1 and ch ~= " " then
       local cols = fonts.fitCols(sheet.data, at.x, at.y, cw, chh, adv - 1)
       -- a narrow letter (i, l, !) in the middle of its width -Elvie
@@ -919,7 +923,7 @@ function fonts.init3(mod, rows, menu)
             if not f then return nil end
             local fs = f.sheet
             return fonts.gen3From({ data = fs.data, byChar = fs.byChar, cellW = 28,
-              cellH = math.min(28, fs.height + 2), capTop = fs.capTop, caps = fs.caps }, sheet.widths)
+              cellH = math.min(28, fs.height + 2), capTop = fs.capTop, caps = fs.caps, adv = fs.adv }, sheet.widths)
           end
         end)
         if ok and f then made[v] = f
