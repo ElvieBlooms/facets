@@ -563,7 +563,7 @@ fonts.u8 = u8
 -- meta.json: label, file, size (the size it's drawn crisp at), credit.
 -- Each is drawn letter by letter into cells, so the same fitting serves
 -- both kinds of game -Elvie
-fonts.FAN = { "pressstart", "m5x7", "monogram" }
+fonts.FAN = { "pressstart", "m5x7", "monogram", "pixeloperator", "kenneypixel", "kenneymini", "kenneyhigh" }
 fonts.FAN_DIR = "assets/fonts"
 
 -- The characters a font made here might have: printable ASCII, Latin-1's
@@ -646,28 +646,31 @@ function fonts.fan(mod, key)
 end
 
 -- The fonts that come with Facets as menu choices, by their labels -Elvie
-function fonts.fanChoices(mod, base)
+-- (a font whose meta.json has "gen3only" is too wide for the Game Boy's
+-- eight-pixel letters: KENNEY MINI's run off the box) -Elvie
+function fonts.fanChoices(mod, base, gen3)
   local out = {}
   for _, c in ipairs(base) do out[#out + 1] = c end
   for _, key in ipairs(fonts.FAN) do
     local ok, meta = pcall(function()
       return require("mods.facets.npcs").decodeJson(mod:read(fonts.FAN_DIR .. "/" .. key .. "/meta.json"))
     end)
-    if ok and type(meta) == "table" then out[#out + 1] = { tostring(meta.label or key:upper()), key } end
+    if ok and type(meta) == "table" and (gen3 or not meta.gen3only) then out[#out + 1] = { tostring(meta.label or key:upper()), key } end
   end
   return out
 end
 
 -- Their credits, for the CREDITS page -Elvie
 function fonts.fanCredits(mod)
-  local out = {}
+  local out, seen = {}, {}
   for _, key in ipairs(fonts.FAN) do
     local ok, meta = pcall(function()
       return require("mods.facets.npcs").decodeJson(mod:read(fonts.FAN_DIR .. "/" .. key .. "/meta.json"))
     end)
     if ok and type(meta) == "table" then
       for _, line in ipairs(type(meta.credit) == "table" and meta.credit or { meta.credit }) do
-        if type(line) == "string" then out[#out + 1] = line end
+        -- (once each: two of Kenney's fonts share one credit) -Elvie
+        if type(line) == "string" and not seen[line] then seen[line] = true; out[#out + 1] = line end
       end
     end
   end
@@ -871,7 +874,7 @@ function fonts.init3(mod, rows, menu)
     base = {}
     for _, c in ipairs(fonts.GEN3_CHOICES) do if c[2] ~= "gbc" then base[#base + 1] = c end end
   end
-  fonts.GEN3_ALL = fonts.fanChoices(mod, base)
+  fonts.GEN3_ALL = fonts.fanChoices(mod, base, true)
   -- (the fonts that come with Facets, on the CREDITS page) -Elvie
   if type(menu) == "table" and type(menu.register) == "function" then
     menu.register({

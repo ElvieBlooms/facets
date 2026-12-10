@@ -250,6 +250,9 @@ help.TEXT = {
       pressstart = "Press Start 2P, by Cody \"CodeMan38\" Boisclair: a square arcade face, every letter eight pixels wide.",
       m5x7 = "m5x7, by Daniel Linssen: small and round.",
       monogram = "monogram, by Vinícius Menézio: neat and even.",
+      pixeloperator = "Pixel Operator, by Jayvee Enaguas: clean and easy to read.",
+      kenneypixel = "Kenney Pixel, by Kenney: small and plain.",
+      kenneyhigh = "Kenney High, by Kenney: tall, narrow capitals.",
     },
   },
   font = {
@@ -261,6 +264,10 @@ help.TEXT = {
       pressstart = "Press Start 2P, by Cody \"CodeMan38\" Boisclair: a square arcade face, every letter eight pixels wide.",
       m5x7 = "m5x7, by Daniel Linssen: small and round.",
       monogram = "monogram, by Vinícius Menézio: neat and even.",
+      pixeloperator = "Pixel Operator, by Jayvee Enaguas: clean and easy to read.",
+      kenneypixel = "Kenney Pixel, by Kenney: small and plain.",
+      kenneymini = "Kenney Mini, by Kenney: round and chunky.",
+      kenneyhigh = "Kenney High, by Kenney: tall, narrow capitals.",
     },
   },
   classicIcons = {
