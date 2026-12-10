@@ -526,7 +526,8 @@ function fonts.gen3From(sheet, widths)
   local list = {}
   local cw, chh, capTop = sheet.cellW or 8, sheet.cellH or 8, sheet.capTop or 0
   for ch, at in pairs(sheet.byChar) do
-    local adv = fonts.gbaWidth(ch, widths)
+    -- (written as a capital, a small letter takes the capital's width) -Elvie
+    local adv = fonts.gbaWidth((sheet.caps and ch:match("^%l$")) and ch:upper() or ch, widths)
     if adv and adv > 1 and ch ~= " " then
       local cols = fonts.fitCols(sheet.data, at.x, at.y, cw, chh, adv - 1)
       -- a narrow letter (i, l, !) in the middle of its width -Elvie
@@ -563,7 +564,7 @@ fonts.u8 = u8
 -- meta.json: label, file, size (the size it's drawn crisp at), credit.
 -- Each is drawn letter by letter into cells, so the same fitting serves
 -- both kinds of game -Elvie
-fonts.FAN = { "pressstart", "m5x7", "monogram", "pixeloperator", "kenneypixel", "kenneymini", "kenneyhigh" }
+fonts.FAN = { "pressstart", "m5x7", "monogram", "pixeloperator", "kenneypixel", "kenneymini", "kenneyhigh", "kenneyblocks" }
 fonts.FAN_DIR = "assets/fonts"
 
 -- The characters a font made here might have: printable ASCII, Latin-1's
@@ -579,7 +580,7 @@ end
 -- A TrueType font drawn into a sheet of 32x32 cells, white on clear: each
 -- character it has at (x + 4, y + 4) of its cell, with its advance; the
 -- capitals' tops on row capTop of a cell -Elvie
-function fonts.ttfSheet(bytes, name, size)
+function fonts.ttfSheet(bytes, name, size, caps)
   local G = love.graphics
   local okD, fd = pcall(love.filesystem.newFileData, bytes, name)
   if not okD then return nil end
@@ -609,9 +610,12 @@ function fonts.ttfSheet(bytes, name, size)
   G.setFont(font)
   for i, ch in ipairs(chars) do
     local cx, cy = ((i - 1) % PER) * CELL, math.floor((i - 1) / PER) * CELL
-    G.print(ch, cx + 4, cy + 4)
+    -- (caps: a font whose small letters are another set of shapes, as
+    -- KENNEY BLOCKS' l like a 1, writes them as capitals) -Elvie
+    local draw = (caps and ch:match("^%l$")) and ch:upper() or ch
+    G.print(draw, cx + 4, cy + 4)
     byChar[ch] = { x = cx + 4, y = cy + 4, cx = cx, cy = cy }
-    adv[ch] = font:getWidth(ch)
+    adv[ch] = font:getWidth(draw)
   end
   G.pop()
   local data = canvas:newImageData()
@@ -628,7 +632,7 @@ function fonts.ttfSheet(bytes, name, size)
       if found then capTop = row; break end
     end
   end
-  return { data = data, byChar = byChar, adv = adv, capTop = capTop, height = font:getHeight(), font = font }
+  return { data = data, byChar = byChar, adv = adv, capTop = capTop, height = font:getHeight(), font = font, caps = caps }
 end
 
 -- A font that comes with Facets, read from its folder: { sheet, meta } -Elvie
@@ -640,7 +644,7 @@ function fonts.fan(mod, key)
   if not (okM and type(meta) == "table" and meta.file) then return nil end
   local okB, bytes = pcall(mod.read, mod, dir .. "/" .. meta.file)
   if not (okB and type(bytes) == "string") then return nil end
-  local sheet = fonts.ttfSheet(bytes, meta.file, tonumber(meta.size) or 8)
+  local sheet = fonts.ttfSheet(bytes, meta.file, tonumber(meta.size) or 8, meta.caps == true)
   if not sheet then return nil end
   return { sheet = sheet, meta = meta }
 end
@@ -915,7 +919,7 @@ function fonts.init3(mod, rows, menu)
             if not f then return nil end
             local fs = f.sheet
             return fonts.gen3From({ data = fs.data, byChar = fs.byChar, cellW = 28,
-              cellH = math.min(28, fs.height + 2), capTop = fs.capTop }, sheet.widths)
+              cellH = math.min(28, fs.height + 2), capTop = fs.capTop, caps = fs.caps }, sheet.widths)
           end
         end)
         if ok and f then made[v] = f

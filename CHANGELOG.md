@@ -2,7 +2,7 @@
 
 ## 1.3.6
 
-- **More fonts for FONT:** **PIXEL OP** (Pixel Operator by Jayvee Enaguas), **KENNEY PIXEL**, **KENNEY MINI** and **KENNEY HIGH** (from Kenney Fonts by Kenney), all CC0 and credited on the CREDITS page. KENNEY MINI is on FireRed to Emerald only: its letters are too wide for the Game Boy's eight-pixel ones.
+- **More fonts for FONT:** **PIXEL OP** (Pixel Operator by Jayvee Enaguas), **KENNEY PIXEL**, **KENNEY MINI**, **KENNEY HIGH** and **KENNEY BLOCKS** (from Kenney Fonts by Kenney; BLOCKS writes everything in capitals, each letter a little block), all CC0 and credited on the CREDITS page. KENNEY MINI is on FireRed to Emerald only: its letters are too wide for the Game Boy's eight-pixel ones.
 - **PRESS START, M5X7 and MONOGRAM on FireRed to Emerald:** coloured words with a pale letter over a red shadow (the values on the PRISM screen and in OPTION) read red now, with a pale shadow, as the game's own letters do. On the thin fonts, the pale colour used to win and the red was left in specks round the letters.
 
 ## 1.3.5

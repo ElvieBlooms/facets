@@ -253,6 +253,7 @@ help.TEXT = {
       pixeloperator = "Pixel Operator, by Jayvee Enaguas: clean and easy to read.",
       kenneypixel = "Kenney Pixel, by Kenney: small and plain.",
       kenneyhigh = "Kenney High, by Kenney: tall, narrow capitals.",
+      kenneyblocks = "Kenney Blocks, by Kenney: every letter a little block, all capitals.",
     },
   },
   font = {
@@ -268,6 +269,7 @@ help.TEXT = {
       kenneypixel = "Kenney Pixel, by Kenney: small and plain.",
       kenneymini = "Kenney Mini, by Kenney: round and chunky.",
       kenneyhigh = "Kenney High, by Kenney: tall, narrow capitals.",
+      kenneyblocks = "Kenney Blocks, by Kenney: every letter a little block, all capitals.",
     },
   },
   classicIcons = {
