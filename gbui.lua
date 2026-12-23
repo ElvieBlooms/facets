@@ -546,6 +546,76 @@ gbui.UI_PIECES = {
 gbui.RS_ELEMENT_TILES = { 22, 25, 26, 27, 31, 34, 42, 44, 45, 46, 72, 75, 76, 77, 81, 84, 87, 90, 91, 92,
   96, 99, 102, 105, 106, 107, 111, 114 }
 
+-- R/S's status icons, read from its sheet as each is first drawn (so a
+-- set's own sheet never reaches them): 24x8, three tiles in a row, five to
+-- a battler. A pill with white letters on a plate the colour of the game's
+-- box, which shows as a pale block on a set's. The sheet's bytes with the
+-- plate see-through: what's reached from the icon's edges without
+-- crossing the pill. The pill is where one battler's icon differs from the
+-- next's (each has a colour of its own, as the engine tells them apart),
+-- so its letters, the plate's white too, stay.
+gbui.RS_STATUS_TILES = { 21, 71, 86, 101 }
+function gbui.clearStatusPlates(raw)
+  if type(raw) ~= "string" or #raw < 320 * 24 * 4 then return raw end
+  local function at(tile, x, y)
+    local t = tile + math.floor(x / T)
+    return ((math.floor(t / 40) * T + y) * 320 + (t % 40) * T + x % T) * 4
+  end
+  local clear = {}
+  for v, first in ipairs(gbui.RS_STATUS_TILES) do
+    local nextFirst = gbui.RS_STATUS_TILES[v % #gbui.RS_STATUS_TILES + 1]
+    for i = 0, 4 do
+      local tile, other = first + i * 3, nextFirst + i * 3
+      local seen, stack = {}, {}
+      local function visit(x, y)
+        if x < 0 or y < 0 or x > 23 or y > 7 or seen[y * 24 + x] then return end
+        seen[y * 24 + x] = true
+        local a, b = at(tile, x, y), at(other, x, y)
+        if raw:sub(a + 1, a + 4) ~= raw:sub(b + 1, b + 4) then return end
+        clear[a] = true
+        stack[#stack + 1] = { x, y }
+      end
+      for x = 0, 23 do visit(x, 0); visit(x, 7) end
+      for y = 0, 7 do visit(0, y); visit(23, y) end
+      while #stack > 0 do
+        local p = table.remove(stack)
+        visit(p[1] - 1, p[2]); visit(p[1] + 1, p[2]); visit(p[1], p[2] - 1); visit(p[1], p[2] + 1)
+      end
+    end
+  end
+  local offsets = {}
+  for a in pairs(clear) do offsets[#offsets + 1] = a end
+  table.sort(offsets)
+  local out, from = {}, 1
+  for _, a in ipairs(offsets) do
+    out[#out + 1] = raw:sub(from, a)
+    out[#out + 1] = "\0\0\0\0"
+    from = a + 5
+  end
+  out[#out + 1] = raw:sub(from)
+  return table.concat(out)
+end
+
+-- Draws R/S's status icons without their plate while on() says so. The
+-- engine keeps each icon it builds, so these have a store of their own and
+-- the game's come back as they were.
+function gbui.wrapStatusIcon(chrome, on)
+  local orig = chrome.drawRsStatusIcon
+  if type(orig) ~= "function" then return end
+  local source, bytes, icons
+  chrome.drawRsStatusIcon = function(...)
+    local raw = chrome._elementsRaw
+    if type(raw) ~= "string" or not on() then return orig(...) end
+    -- another game's sheet: start again
+    if source ~= raw then source, bytes, icons = raw, gbui.clearStatusPlates(raw), {} end
+    local kept = chrome._rsStatus
+    chrome._elementsRaw, chrome._rsStatus = bytes, icons
+    local ok, err = pcall(orig, ...)
+    chrome._elementsRaw, chrome._rsStatus = raw, kept
+    if not ok then error(err, 0) end
+  end
+end
+
 local function key5(r, g, b)
   return math.floor(r * 31 + 0.5) + math.floor(g * 31 + 0.5) * 32 + math.floor(b * 31 + 0.5) * 1024
 end
@@ -1225,6 +1295,13 @@ function gbui.init(mod, rows, menu)
           love.graphics.draw(img, x, y)
         end
       end
+    end
+    if okB and type(BattleChrome) == "table" then
+      -- only over a set's box: PLAIN and TEX BOX keep the game's
+      gbui.wrapStatusIcon(BattleChrome, function()
+        local a = uiOn()
+        return a and (a.images._playerBox or a.images._enemyBox) and true or false
+      end)
     end
     local textMap, inText = nil, 0
     if okH and type(Healthbox) == "table" and type(Healthbox.draw) == "function" then
