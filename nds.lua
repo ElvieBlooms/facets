@@ -3,7 +3,7 @@
 -- parts load here: each DS part reads only what these games serve. -Elvie
 local nds = {}
 
-nds.PARTS = { "nds_npcs", "nds_fonts", "nds_mons", "nds_windows" }
+nds.PARTS = { "nds_npcs", "nds_fonts", "nds_mons", "nds_windows", "nds_hud" }
 
 function nds.start(mod)
   local rows, parts = {}, {}

@@ -3664,5 +3664,24 @@ do
   eq(#sets, 0, "nds text box: no sets, none offered")
 end
 
+-- DS: BATTLE UI -Elvie
+do
+  local H = require("mods.facets.nds_hud")
+  eq(H.hpPixels(21, 21), 48, "nds hud: a full bar is 48 pixels")
+  eq(H.hpPixels(1, 200), 1, "nds hud: a little HP still shows a pixel")
+  eq(H.hpPixels(0, 21), 0, "nds hud: none when fainted")
+  eq(H.hpColour(25), "green", "nds hud: green past half")
+  eq(H.hpColour(24), "yellow", "nds hud: yellow at half")
+  eq(H.hpColour(9), "red", "nds hud: red under a fifth")
+  eq(H.hpColour(3, true), "green", "nds hud: full is green whatever")
+  local x, y = H.boxAt("enemy", false, -6, 8)
+  eq(x, 0, "nds hud: the foe's box at the screen's left")
+  eq(y, 12, "nds hud: under the DS box's top")
+  x = H.boxAt("player", false, 128, 84)
+  check(x + 106 <= 256, "nds hud: the player's box inside the screen")
+  eq(H.art({}, "game"), false, "nds hud: GAME has no art")
+  check(H.LAYOUT.player.exp and not H.LAYOUT.enemy.exp, "nds hud: only the player's box has an EXP bar")
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
