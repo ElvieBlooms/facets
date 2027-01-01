@@ -3645,5 +3645,24 @@ do
   eq(M.scaleFor("ds", 48) > M.scaleFor("ds", 56), true, "nds mons: Crystal's smaller backs grow more")
 end
 
+-- DS: TEXT BOX layout -Elvie
+do
+  local W = require("mods.facets.nds_windows")
+  local minX, maxX, minY, maxY = 99, -1, 99, -1
+  W.cells(4, function(cell, cx, cy)
+    minX, maxX = math.min(minX, cx), math.max(maxX, cx)
+    minY, maxY = math.min(minY, cy), math.max(maxY, cy)
+  end)
+  eq(minX, 0, "nds text box: from the screen's left edge")
+  eq(maxX, 30, "nds text box: its sides round HeartGold's 27 tiles")
+  eq(minY, 18, "nds text box: top row above the two lines")
+  eq(maxY, 23, "nds text box: bottom row at the screen's foot")
+  local seen = {}
+  W.frameCells(4, function(cell, cx, cy) seen[cell] = true; maxX = math.max(maxX, cx) end)
+  check(seen[0] and seen[2] and seen[6] and seen[8], "nds text box: a frame's four corners")
+  local sets = W.sets({ assets = { list = function() return {} end } })
+  eq(#sets, 0, "nds text box: no sets, none offered")
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
