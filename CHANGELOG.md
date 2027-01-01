@@ -2,6 +2,7 @@
 
 ## 1.3.6
 
+- **Ruby and Sapphire's status badges over a set's battle boxes** (BW2 and the like): PSN, PAR, SLP, FRZ and BRN no longer sit on a white block, the plate that matches the game's own box. From a pull request by tai827, thank you!
 - **More fonts for FONT:** **PIXEL OP** (Pixel Operator by Jayvee Enaguas), **KENNEY PIXEL**, **KENNEY MINI**, **KENNEY HIGH** and **KENNEY BLOCKS** (from Kenney Fonts by Kenney; BLOCKS writes everything in capitals, each letter a little block), all CC0 and credited on the CREDITS page. KENNEY MINI is on FireRed to Emerald only: its letters are too wide for the Game Boy's eight-pixel ones.
 - **PRESS START, M5X7 and MONOGRAM on FireRed to Emerald:** coloured words with a pale letter over a red shadow (the values on the PRISM screen and in OPTION) read red now, with a pale shadow, as the game's own letters do. On the thin fonts, the pale colour used to win and the red was left in specks round the letters.
 
