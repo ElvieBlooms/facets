@@ -3640,6 +3640,9 @@ do
   name, number = M.species(161)
   eq(number, 161, "nds mons: or a number")
   eq(M.picture("gbc", nil, 25, "front", false, {}), nil, "nds mons: GBC needs a name")
+  eq(M.scaleFor("true", 56), 1, "nds mons: TRUE keeps a picture's pixels")
+  eq(M.scaleFor("ds", 64), 1.25, "nds mons: DS grows Emerald's 64 to 80")
+  eq(M.scaleFor("ds", 48) > M.scaleFor("ds", 56), true, "nds mons: Crystal's smaller backs grow more")
 end
 
 print(("%d passed, %d failed"):format(passed, failed))
