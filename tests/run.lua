@@ -3629,5 +3629,18 @@ do
   end
 end
 
+-- DS: POKEMON's names -Elvie
+do
+  local M = require("mods.facets.nds_mons")
+  eq(M.crystalFile("HO_OH"), "hooh", "nds mons: Crystal's Ho-Oh file")
+  eq(M.crystalFile("FARFETCH_D"), "farfetchd", "nds mons: Crystal's Farfetch'd file")
+  eq(M.crystalFile("MR_MIME"), "mrmime", "nds mons: Crystal's Mr. Mime file")
+  local name, number = M.species("sentret")
+  eq(name, "SENTRET", "nds mons: a species name, capitals")
+  name, number = M.species(161)
+  eq(number, 161, "nds mons: or a number")
+  eq(M.picture("gbc", nil, 25, "front", false, {}), nil, "nds mons: GBC needs a name")
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
