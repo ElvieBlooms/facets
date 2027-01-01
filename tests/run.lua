@@ -3606,7 +3606,7 @@ do
   local records, builds = N.records(crystal)
   eq(records["335"] and records["335"].frames, 3, "nds: the nurse stands, three frames")
   eq(records["6"] and records["6"].walker, true, "nds: a lass walks")
-  eq(records["6"] and records["6"].frameWidth, 32, "nds: doubled to a DS person's size")
+  eq(records["6"] and records["6"].frameWidth, 24, "nds: grown by half, near a DS person's size")
   check(builds["facets-ds/gbc/NURSE.png"] ~= nil, "nds: one picture per Crystal sprite")
   eq(records["0"], nil, "nds: no record for the player")
 end

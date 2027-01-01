@@ -9,13 +9,15 @@
 -- number, so Facets registers one per person at entry time (the registries
 -- close after that), each pointing at a picture the engine builds on first
 -- use through Assets.compose. A Game Boy person is 16 pixels to a DS one's
--- 32, so the picture is doubled to stand as tall. -Elvie
+-- 32, so the picture is grown by half to stand near a DS person's height. -Elvie
 local nds = {}
 
 nds.KEY = "dsNpcs"
 nds.CHOICES = { { "GAME", "game" }, { "GBC", "gbc" } }
 
 nds.CRYSTAL_DIR = "crystal/assets/generated/sprites/"
+-- how big a Game Boy person stands next to a DS one -Elvie
+nds.SCALE = 1.5
 nds.CRYSTAL_DATA = "crystal/data/generated/"
 
 -- HeartGold's sprite name (its texture, for reading the list) to Crystal's
@@ -122,27 +124,24 @@ function nds.crystal()
   return nds._crystal or nil
 end
 
--- Crystal's greys to one of its object palettes, doubled: white is clear,
--- the three others take the palette's light, dark and black -Elvie
+-- Crystal's greys to one of its object palettes, at a DS size: white is
+-- clear, the three others take the palette's light, dark and black. The
+-- size can be 1.5, each Game Boy pixel one or two wide -Elvie
 function nds.paint(grey, colours, scale)
-  scale = scale or 2
+  scale = scale or nds.SCALE
   local w, h = grey:getDimensions()
-  local out = love.image.newImageData(w * scale, h * scale)
+  local ow, oh = math.floor(w * scale + 0.5), math.floor(h * scale + 0.5)
+  local out = love.image.newImageData(ow, oh)
   local c2, c3, c4 = colours[2], colours[3], colours[4]
-  for y = 0, h - 1 do
-    for x = 0, w - 1 do
-      local r, _, _, a = grey:getPixel(x, y)
+  for y = 0, oh - 1 do
+    local sy = math.min(h - 1, math.floor(y / scale))
+    for x = 0, ow - 1 do
+      local sx = math.min(w - 1, math.floor(x / scale))
+      local r, _, _, a = grey:getPixel(sx, sy)
       local v = math.floor(r * 255 + 0.5)
-      local c
       if a > 0 and v < 213 then
-        c = v >= 128 and c2 or v >= 43 and c3 or c4
-      end
-      if c then
-        for dy = 0, scale - 1 do
-          for dx = 0, scale - 1 do
-            out:setPixel(x * scale + dx, y * scale + dy, c[1] / 255, c[2] / 255, c[3] / 255, 1)
-          end
-        end
+        local c = v >= 128 and c2 or v >= 43 and c3 or c4
+        out:setPixel(x, y, c[1] / 255, c[2] / 255, c[3] / 255, 1)
       end
     end
   end
@@ -162,13 +161,14 @@ function nds.records(crystal)
       local path = "facets-ds/gbc/" .. id .. ".png"
       if not builds[path] then
         builds[path] = function()
-          return nds.paint(love.image.newImageData(file), pal, 2)
+          return nds.paint(love.image.newImageData(file), pal, nds.SCALE)
         end
       end
       local frames = tonumber(def.frames) or 3
+      local size = math.floor(16 * nds.SCALE + 0.5)
       out[tostring(number)] = {
-        image = path, frames = frames, frameWidth = 32, frameHeight = 32,
-        frameColumns = 1, walker = def.walker == true, anchorX = 16, anchorY = 32,
+        image = path, frames = frames, frameWidth = size, frameHeight = size,
+        frameColumns = 1, walker = def.walker == true, anchorX = size / 2, anchorY = size,
         trueColor = true,
       }
     end
