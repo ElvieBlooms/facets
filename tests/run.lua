@@ -3611,5 +3611,23 @@ do
   eq(records["0"], nil, "nds: no record for the player")
 end
 
+-- DS: FONT's records -Elvie
+do
+  local F = require("mods.facets.nds_fonts")
+  local m = F.meta('{ "label": "M5X7", "file": "m5x7.ttf", "size": 16, "credit": ["x"] }')
+  eq(m and m.file, "m5x7.ttf", "nds font: the meta's file")
+  eq(m and m.size, 16, "nds font: ...and size")
+  eq(F.meta("{}"), nil, "nds font: no file, no font")
+  local fake = { path = "mods/facets", read = function(_, rel)
+    if rel == "assets/fonts/m5x7/meta.json" then return '{ "label": "M5X7", "file": "m5x7.ttf", "size": 16 }' end
+  end }
+  local rec = F.record(fake, "m5x7")
+  eq(rec and rec.file, "mods/facets/assets/fonts/m5x7/m5x7.ttf", "nds font: the TTF inside Facets")
+  eq(F.record(fake, "monogram"), nil, "nds font: a font without its meta isn't offered")
+  for _, key in ipairs(F.FAN) do
+    check(require("mods.facets.fonts").FAN[_] == key, "nds font: the same fonts as FONT, " .. key)
+  end
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)

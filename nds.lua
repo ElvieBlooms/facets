@@ -3,7 +3,7 @@
 -- parts load here: each DS part reads only what these games serve. -Elvie
 local nds = {}
 
-nds.PARTS = { "nds_npcs" }
+nds.PARTS = { "nds_npcs", "nds_fonts" }
 
 function nds.start(mod)
   local rows, parts = {}, {}
@@ -11,7 +11,7 @@ function nds.start(mod)
     local ok, part = pcall(require, "mods.facets." .. name)
     if ok and type(part) == "table" then
       parts[#parts + 1] = part
-      if part.rows then part.rows(rows) end
+      if part.rows then part.rows(rows, mod) end
     else
       mod.log:warn("%s couldn't load: %s", name, tostring(part))
     end
