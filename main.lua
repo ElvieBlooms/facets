@@ -65,6 +65,8 @@ local function startClassic(mod)
 end
 
 return function(mod)
+  -- the DS games have parts of their own -Elvie
+  if (tonumber(mod.generation) or generation()) >= 4 then return require("mods.facets.nds").start(mod) end
   if generation() ~= 3 then return startClassic(mod) end
   local rows, starts = {}, {}
   local menuMod = require("mods.facets.menu")

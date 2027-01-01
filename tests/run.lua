@@ -3588,5 +3588,28 @@ do
   eq(F.u8(0xE9), "\195\169", "font: é as UTF-8")
 end
 
+-- DS: HeartGold's people to Crystal's -Elvie
+do
+  local N = require("mods.facets.nds_npcs")
+  local nursing = false
+  for number, name in pairs(N.SPRITES) do
+    check(type(number) == "number" and number > 0, "nds: sprite numbers only")
+    check(name ~= "hero" and name ~= "heroine" and name ~= "gsrivel", "nds: the player and rival stay the game's")
+    if name == "pcwoman1" then nursing = N.BY_NAME[name] == "NURSE" end
+  end
+  check(nursing, "nds: the Pokémon Center nurse is Crystal's nurse")
+  for name, id in pairs(N.BY_NAME) do check(id:match("^[A-Z_]+$") ~= nil, "nds: Crystal sprite name " .. name) end
+  local crystal = { sprites = {
+      SPRITE_NURSE = { image = "assets/generated/sprites/nurse.png", frames = 3, paletteId = 0, walker = false },
+      SPRITE_LASS = { image = "assets/generated/sprites/lass.png", frames = 6, paletteId = 0, walker = true } },
+    colours = { { 1, 1, 1 }, { 2, 2, 2 }, { 3, 3, 3 }, { 0, 0, 0 } } }
+  local records, builds = N.records(crystal)
+  eq(records["335"] and records["335"].frames, 3, "nds: the nurse stands, three frames")
+  eq(records["6"] and records["6"].walker, true, "nds: a lass walks")
+  eq(records["6"] and records["6"].frameWidth, 32, "nds: doubled to a DS person's size")
+  check(builds["facets-ds/gbc/NURSE.png"] ~= nil, "nds: one picture per Crystal sprite")
+  eq(records["0"], nil, "nds: no record for the player")
+end
+
 print(("%d passed, %d failed"):format(passed, failed))
 os.exit(failed == 0 and 0 or 1)
